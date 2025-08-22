@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.dao.system.CodeDao">
+
+    <!--  그룹코드에 해당하는 코드 목록 조회. -->
+    <select id="selectCodeListByGrpCd"  parameterType="paramMap" resultType="resultMap">
+            SELECT /* com.dao.system.CodeDao.selectIndexCodeProjectList */
+                   CD                 
+                 , CD_GRP             
+                 , CD_NM              
+                 , CD_VAL_A           
+                 , CD_VAL_B           
+                 , CD_VAL_C           
+                 , CD_VAL_1           
+                 , CD_VAL_2           
+                 , CD_VAL_3           
+                 , ORD_TRN            
+            FROM CD
+            WHERE CD_GRP = #{CD_GRP}
+            ORDER BY ORD_TRN, CD_NM
+    </select>
+
+
+    <!--  그룹코드에 해당하는 코드 목록 조회. -->
+    <select id="selectCodeProjectList"  parameterType="paramMap" resultType="resultMap">
+            SELECT /* com.dao.system.CodeDao.selectCodeProjectList */
+                   CASE WHEN A.USE_YN = 'Y' THEN CD.CD 
+                        ELSE CONCAT(CD.CD, '_NOT') END AS CD                
+                 , CD.CD_GRP             
+                 , CASE WHEN A.USE_YN = 'Y' THEN CD.CD_NM 
+                        ELSE REPLACE(CD.CD_NM, '반영', '미반영') END CD_NM           
+                 , <choose>
+                       <when test='USEDEF1 != null and !"".equals(USEDEF1)'>
+                        'Y' 
+                       </when>
+                       <otherwise>
+                       CD.CD_VAL_A 
+                       </otherwise>
+                   </choose>  AS CD_VAL_A        
+                 , CD.CD_VAL_B           
+                 , CD.CD_VAL_C           
+                 , CASE WHEN PJT_CD.CD IS NOT NULL THEN 'Y'
+                        ELSE 'N' END AS CD_VAL_D
+                 , CD.CD_VAL_1           
+                 , CD.CD_VAL_2           
+                 , CD.CD_VAL_3           
+                 , CD.ORD_TRN            
+                 , CASE WHEN PJT_CD.CD IS NOT NULL THEN 'Y'
+                        ELSE 'N' END AS IS_CHECKED
+            FROM CD CD
+                 LEFT OUTER JOIN PROJECT_CD PJT_CD
+                      ON CD.CD_GRP  = PJT_CD.CD_GRP
+                     AND CD.CD      = PJT_CD.CD
+                     AND #{SESSION_PROJECT_ID} = PJT_CD.PROJECT_ID
+                 
+                 ,(SELECT 'Y' AS USE_YN
+                 <if test='USEDEF1 != null and !"".equals(USEDEF1)'>
+                   UNION ALL
+                  SELECT 'N' AS USE_YN
+                  </if>
+                 ) A
+                 
+            WHERE CD.CD_GRP = #{CD_GRP}
+              AND IFNULL(CD.USE_YN, 'Y') = 'Y'
+              <if test='USEDEF2 != null and !"".equals(USEDEF2)'>
+              AND CD.CD_VAL_B = #{USEDEF2}
+              </if>
+              <if test='USEDEF3 != null and !"".equals(USEDEF3)'>
+              AND CD.CD_VAL_C = #{USEDEF3}
+              </if>
+            ORDER BY CD.ORD_TRN, 3
+    </select>
+
+    <!--  그룹코드에 해당하는 시퀀스 코드 목록 조회. -->
+    <select id="selectCodeProjectSequenceList"  parameterType="paramMap" resultType="resultMap">
+            SELECT /* com.dao.system.CodeDao.selectIndexCodeProjectList */
+                   CD.CD                 
+                 , CD.CD_GRP             
+                 , CD.CD_NM              
+                 , CD.CD_VAL_A           
+                 , CD.CD_VAL_B           
+                 , CD.CD_VAL_C           
+                 , CASE WHEN PJT_CD.CD IS NOT NULL THEN 'Y'
+                        ELSE 'N' END AS CD_VAL_D
+                 , CD.CD_VAL_1           
+                 , CD.CD_VAL_2           
+                 , CD.CD_VAL_3           
+                 , CD.ORD_TRN            
+                 , CASE WHEN SEQNC_SCD.TRT_DT IS NOT NULL THEN 'Y'
+                        ELSE 'N' END AS IS_CHECKED
+            FROM CD CD
+                 INNER JOIN PROJECT_CD PJT_CD
+                      ON CD.CD_GRP  = PJT_CD.CD_GRP
+                     AND CD.CD      = PJT_CD.CD
+                     AND #{SESSION_PROJECT_ID} = PJT_CD.PROJECT_ID
+                 LEFT OUTER JOIN SEQNC_SCD SEQNC_SCD
+                       ON SEQNC_SCD.PROJECT_ID = PJT_CD.PROJECT_ID
+                      AND SEQNC_SCD.VERSN      = #{SESSION_VERSN}
+                      AND SEQNC_SCD.SEQNC_ID   = #{SEQNC_ID}
+                      AND SEQNC_SCD.SEQNC_SCD  = PJT_CD.CD
+                      AND SEQNC_SCD.TRT_DT     IS NOT NULL
+            WHERE CD.CD_GRP = #{CD_GRP}
+              AND IFNULL(CD.USE_YN, 'Y') = 'Y'
+            ORDER BY CD.ORD_TRN, CD.CD_NM
+    </select>
+    
+    <!--  그룹코드에 해당하는 코드 목록 조회. -->
+    <select id="selectIndexCodeProjectList"  parameterType="paramMap" resultType="resultMap">
+            SELECT /* com.dao.system.CodeDao.selectIndexCodeProjectList */
+                   CD.CD                 
+                 , CD.CD_GRP             
+                 , CD.CD_NM              
+                 , CD.CD_VAL_A           
+                 , CD.CD_VAL_B           
+                 , CD.CD_VAL_C           
+                 , CASE WHEN PJT_CD.CD IS NOT NULL THEN 'Y'
+                        ELSE 'N' END AS CD_VAL_D
+                 , CD.CD_VAL_1           
+                 , CD.CD_VAL_2           
+                 , CD.CD_VAL_3           
+                 , CD.ORD_TRN            
+                 , CASE WHEN INDX_SCD.TRT_DT IS NOT NULL THEN 'Y'
+                        ELSE 'N' END AS IS_CHECKED
+            FROM CD CD
+                 INNER JOIN PROJECT_CD PJT_CD
+                      ON CD.CD_GRP  = PJT_CD.CD_GRP
+                     AND CD.CD      = PJT_CD.CD
+                     AND #{SESSION_PROJECT_ID} = PJT_CD.PROJECT_ID
+                 LEFT OUTER JOIN INDX_SCD INDX_SCD
+                       ON INDX_SCD.PROJECT_ID = PJT_CD.PROJECT_ID
+                      AND INDX_SCD.VERSN      = #{SESSION_VERSN}
+                      AND INDX_SCD.INDX_ID    = #{INDEX_ID}
+                      AND INDX_SCD.INDX_SCD   = PJT_CD.CD
+                      AND INDX_SCD.TRT_DT     IS NOT NULL
+            WHERE CD.CD_GRP = #{CD_GRP}
+              AND IFNULL(CD.USE_YN, 'Y') = 'Y'
+            ORDER BY CD.ORD_TRN, CD.CD_NM
+    </select>
+    
+    
+    <delete id="deleteCodeProject"  parameterType="paramMap">
+        DELETE /* com.dao.system.CodeDao.deleteCodeProject */
+          FROM PROJECT_CD
+         WHERE PROJECT_ID = #{PROJECT_ID}
+           AND CD_GRP     = #{CD_GRP}
+    </delete>
+    
+    
+    <insert id="insertCodeProject"  parameterType="paramMap">
+        INSERT /* com.dao.system.CodeDao.insertCodeProject */
+          INTO PROJECT_CD
+          ( 
+             PROJECT_ID
+           , CD_GRP
+           , CD
+          )
+          VALUES 
+          (
+             #{PROJECT_ID}
+           , #{CD_GRP}
+           , #{CD}
+          
+          )
+          
+          
+    
+    </insert>
+</mapper>

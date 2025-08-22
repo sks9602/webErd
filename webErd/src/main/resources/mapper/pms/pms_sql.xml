@@ -1,0 +1,869 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="mapper.pms.pms">
+     
+     <select id="selectUid" parameterType="paramMap" resultType="resultMap"  useCache="false">
+            SELECT /* mapper.pms.pms.selectUid */ 
+                   UUID() AS USR_UID
+     </select>
+     
+    <select id="selectUserByLoginId"  parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.pms.pms.selectUserByLoginId */ 
+               USR_UID
+          FROM USR
+         WHERE LOGIN_ID = #{EMAIL}
+    </select>
+
+    <select id="selectStepNmList"  parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.pms.pms.selectStepNmList */   
+              STEP_NM AS STEP_NM
+            , MIN(DATE_FORMAT(STR_TO_DATE(PLAN_START_YMD, '%Y%m%d'), '%Y-%m-%d')) AS PLAN_START_YMD
+            , MAX(DATE_FORMAT(STR_TO_DATE(PLAN_END_YMD, '%Y%m%d'), '%Y-%m-%d')) AS PLAN_END_YMD
+            , CASE WHEN CURRENT_TIMESTAMP BETWEEN STR_TO_DATE(PLAN_START_YMD, '%Y%m%d') AND DATE_ADD(STR_TO_DATE(PLAN_END_YMD, '%Y%m%d'), INTERVAL 1 DAY) THEN 'Y'
+                   ELSE 'N' END AS SELECTED
+         FROM PMS_PROJECT_MENU
+        WHERE PROJECT_ID   = #{SESSION_PROJECT_ID}  
+          AND IFNULL(DEL_YN, 'N') = 'N'
+          AND IFNULL( STEP_NM, '') != ''
+        GROUP BY STEP_NM
+        ORDER BY PLAN_START_YMD, PLAN_END_YMD, STEP_NM
+     </select>
+     
+    <select id="selectHoliday"  parameterType="paramMap" resultType="resultMap">
+       SELECT /* mapper.pms.pms.selectHoliday */   
+                CONCAT('CMN-', CH.HOLIDAY_YMD) AS HOLIDAY_UID
+              , '' AS ORI_HOLIDAY_YMD
+              , DATE_FORMAT(STR_TO_DATE(CH.HOLIDAY_YMD,'%Y%m%d'), '%Y-%m-%d') AS HOLIDAY_YMD
+              , CH.HOLIDAY_NM
+              , IFNULL(PPH.USE_YN, 'Y') AS USE_YN
+         FROM CMN_HOLIDAY CH
+              INNER JOIN PMS_PROJECT PP
+                      ON PP.PROJECT_ID   = #{SESSION_PROJECT_ID}  
+              LEFT OUTER JOIN PMS_PROJECT_HOLIDAY PPH
+                      ON PPH.PROJECT_ID   = #{SESSION_PROJECT_ID}  
+                     AND CH.HOLIDAY_YMD  = PPH.HOLIDAY_YMD
+          AND CH.HOLIDAY_YMD BETWEEN DATE_FORMAT(PP.START_DT, '%Y%m%d') AND DATE_FORMAT(PP.END_DT, '%Y%m%d') 
+        UNION ALL
+       SELECT CONCAT('PJT-', HOLIDAY_YMD) AS HOLIDAY_UID
+            , PPH.HOLIDAY_YMD AS ORI_HOLIDAY_YMD
+            , DATE_FORMAT(STR_TO_DATE(HOLIDAY_YMD,'%Y%m%d'), '%Y-%m-%d') AS HOLIDAY_YMD
+            , HOLIDAY_NM
+            , IFNULL(PPH.USE_YN, 'Y') AS USE_YN
+         FROM PMS_PROJECT_HOLIDAY PPH
+              INNER JOIN PMS_PROJECT PP
+                      ON PP.PROJECT_ID   = PPH.PROJECT_ID
+        WHERE PPH.PROJECT_ID   = #{SESSION_PROJECT_ID}  
+          AND IFNULL(PPH.USE_YN, 'Y') != 'N'
+          AND NOT EXISTS (SELECT 'Y' 
+                            FROM CMN_HOLIDAY
+                           WHERE HOLIDAY_YMD = PPH.HOLIDAY_YMD)   
+          AND PPH.HOLIDAY_YMD BETWEEN DATE_FORMAT(PP.START_DT, '%Y%m%d') AND DATE_FORMAT(PP.END_DT, '%Y%m%d') 
+     </select>
+     
+    <select id="selectProjectInfo"  parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.pms.pms.selectProjectInfo */   
+               PP.PROJECT_ID         
+             , PP.COMPANY_ID         
+             , PP.PROJECT_NM         
+             , DATE_FORMAT(PP.START_DT, '%Y-%m-%d') AS START_DT
+             , DATE_FORMAT(PP.END_DT, '%Y-%m-%d') AS END_DT
+             , CASE WHEN IFNULL(PP.EDIT_MODE, '실행일정') IN  ('전체수정가능', '계획일정', '본인계획일정', '실행일정', '본인실행일정') THEN IFNULL(PP.EDIT_MODE, '본인실행일정')
+                    ELSE '본인실행일정' END AS EDIT_MODE
+             , CASE WHEN IFNULL(PPD.AUTH_CD, 'DEVELOPER') IN ('MANAGER', 'DEVELOPER' ) THEN IFNULL(PPD.AUTH_CD, 'DEVELOPER')
+                    ELSE 'DEVELOPER' END AS AUTH_CD
+             , PPD.USR_UID AS DEVELOPER_UID
+          FROM PMS_PROJECT PP
+               LEFT OUTER JOIN PMS_PROJECT_DEVELOPER PPD
+                       ON PPD.PROJECT_ID = PP.PROJECT_ID
+                      AND PPD.USR_UID    = #{SESSION_USR_UID}
+         WHERE 1 = 1
+           AND PP.PROJECT_ID   = #{SESSION_PROJECT_ID} 
+     </select>
+     
+     
+    <delete id="deleteProjectEvent"  parameterType="paramMap">
+     DELETE /* mapper.pms.pms.deleteProjectEvent */
+            FROM PROJECT_EVENT
+      WHERE PROJECT_ID   = #{SESSION_PROJECT_ID} 
+        AND EVENT_UID    = #{EVENT_UID} 
+    </delete>
+    
+    <insert id="saveProjectEvent"  parameterType="paramMap">
+    INSERT /* mapper.pms.pms.saveProjectEvent */
+      INTO PROJECT_EVENT
+      (
+	      PROJECT_ID          
+	    , EVENT_UID           
+	    , EVENT_YMD           
+	    , EVENT_HM            
+	    , EVENT_NM            
+	    , MEMO                
+	    , COLOR               
+	    , FRST_INS_DT         
+	    , FRST_INS_USR_UID    
+	    , LAST_UPD_DT         
+	    , LAST_UPD_USR_UID    
+    ) VALUES (
+          #{SESSION_PROJECT_ID} 
+        , #{EVENT_UID}           
+        , REPLACE(#{EVENT_YMD}, '-', '')         
+        , REPLACE(#{EVENT_HM}, ':', '')           
+        , #{EVENT_NM }           
+        , #{MEMO  }              
+        , #{COLOR }              
+        , CURRENT_TIMESTAMP         
+        , #{SESSION_USR_UID}    
+        , CURRENT_TIMESTAMP         
+        , #{SESSION_USR_UID}    
+    )
+     ON DUPLICATE KEY UPDATE
+     
+          EVENT_YMD    = REPLACE(#{EVENT_YMD}, '-', '')  
+        , EVENT_HM     = REPLACE(#{EVENT_HM}, ':', '')            
+        , EVENT_NM     = #{EVENT_NM }      
+        , MEMO         = #{MEMO  }       
+        , COLOR        = #{COLOR }        
+        , LAST_UPD_DT      = CURRENT_TIMESTAMP      
+        , LAST_UPD_USR_UID = #{SESSION_USR_UID}   
+    </insert>
+    
+    
+    <select  id="selectProjectEventList"  parameterType="paramMap" resultType="resultMap">
+    SELECT /* mapper.pms.pms.selectProjectEventList */
+          PROJECT_ID          
+        , EVENT_UID           
+        , DATE_FORMAT(STR_TO_DATE(EVENT_YMD, '%Y%m%d'), '%Y-%m-%d') AS EVENT_YMD            
+        , CASE WHEN IFNULL(EVENT_HM, '') = '' THEN NULL
+               ELSE CONCAT(SUBSTR(EVENT_HM, 1, 2),':', SUBSTR(EVENT_HM, 3, 2)) END AS EVENT_HM            
+        , EVENT_NM            
+        , MEMO                
+        , COLOR             
+       FROM PROJECT_EVENT
+      WHERE PROJECT_ID = #{SESSION_PROJECT_ID}
+    </select>
+    
+    
+    <!--  프로젝트 등록 -->
+    <insert  id="saveProject"  parameterType="paramMap">
+    INSERT /* mapper.pms.pms.insertProject */
+      INTO PMS_PROJECT
+      (
+	      PROJECT_ID         
+	    , COMPANY_ID         
+	    , PROJECT_NM         
+	    , START_DT           
+	    , END_DT             
+	    , CRT_USR_UID        
+	    , FRST_INS_DT        
+	    , FRST_INS_USR_UID   
+	    , LAST_UPD_DT        
+	    , LAST_UPD_USR_UID   
+      ) 
+      VALUES
+      (
+          #{SESSION_PROJECT_ID}        
+        , COMPANY_ID         
+        , #{NAME}          
+        , REPLACE(#{START_DT}, '-', '')           
+        , REPLACE(#{END_DT}, '-', '')             
+        , #{SESSION_USR_UID}        
+        , CURRENT_TIMESTAMP        
+        , #{SESSION_USR_UID}   
+        , CURRENT_TIMESTAMP        
+        , #{SESSION_USR_UID}   
+       )
+       ON DUPLICATE KEY UPDATE
+
+             PROJECT_NM      = #{NAME}    
+           , START_DT        = REPLACE(#{START_DT}, '-', '')
+           , END_DT          = REPLACE(#{END_DT}, '-', '')
+
+           , LAST_UPD_DT     = CURRENT_TIMESTAMP 
+           , LAST_UPD_USR_UID =#{SESSION_USR_UID}
+    </insert>
+
+    <insert  id="saveProjectEditMode"  parameterType="paramMap">
+    UPDATE /* mapper.pms.pms.saveProjectEditMode*/
+           PMS_PROJECT
+       SET 
+           EDIT_MODE = #{EDIT_MODE}
+     WHERE PROJECT_ID  = #{SESSION_PROJECT_ID} 
+    </insert>
+    
+    <select id="selectDevelopersList"  parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.pms.pms.selectDevelopersList */   
+               PPD.PROJECT_ID  
+			 , PPD.USR_UID 
+			 , USR.LOGIN_ID  AS EMAIL
+			 , USR.USR_NM    AS USR_NM
+			 , PPD.AUTH_CD 
+			 , PPD.USE_YN 
+			 , DATE_FORMAT(IFNULL(STR_TO_DATE(PPD.START_YMD, '%Y%m%d'), PP.START_DT), '%Y-%m-%d') AS START_YMD
+			 , DATE_FORMAT(IFNULL(STR_TO_DATE(PPD.END_YMD, '%Y%m%d'), PP.END_DT), '%Y-%m-%d') AS END_YMD
+			 , IFNULL(PPD.WORK_DAY_CNT, COUNT_WORKDAY(PPD.PROJECT_ID, IFNULL(PPD.START_YMD, DATE_FORMAT(PP.START_DT, '%Y%m%d')), 'N', IFNULL(PPD.END_YMD, DATE_FORMAT(PP.END_DT, '%Y%m%d')), 'N') ) AS WORK_DAY_CNT
+          FROM PMS_PROJECT_DEVELOPER PPD
+               INNER JOIN PMS_PROJECT PP
+                     ON PPD.PROJECT_ID = PP.PROJECT_ID 
+               INNER JOIN USR     USR
+                     ON PPD.USR_UID = USR.USR_UID 
+         WHERE 1 = 1
+           AND PPD.PROJECT_ID   = #{SESSION_PROJECT_ID} 
+         ORDER BY USR.USR_NM
+     </select>
+
+    <insert  id="saveUser"  parameterType="paramMap">
+       INSERT  /* mapper.pms.user.saveUser */
+         INTO USR (
+             USR_UID      
+           , COMPANY_ID
+           , USR_NM
+           , LOGIN_ID
+           , PWD
+           , PROJECT_ID
+           , FRST_INS_DT     
+           , FRST_INS_USR_UID
+           , LAST_UPD_DT     
+           , LAST_UPD_USR_UID
+        ) VALUES (
+             #{USR_UID} 
+           , IFNULL(#{SESSION_COMPANY_ID}, 'DEFAULT')
+           , #{USR_NM}
+           , #{EMAIL}
+           , 'PMS-DEVELOPER'
+           , #{SESSION_PROJECT_ID}
+           , CURRENT_TIMESTAMP     
+           , #{SESSION_USR_NM}
+           , CURRENT_TIMESTAMP   
+           , #{SESSION_USR_NM}
+        )
+        ON DUPLICATE KEY UPDATE
+             USR_NM =  #{USR_NM}
+           , LAST_UPD_DT  =   CURRENT_TIMESTAMP 
+           , LAST_UPD_USR_UID =#{SESSION_USR_NM}
+    </insert>
+    
+    <insert  id="saveProjectDeveloper"  parameterType="paramMap">
+       INSERT  /* mapper.pms.user.saveProjectDeveloper */
+         INTO PMS_PROJECT_DEVELOPER (
+	          PROJECT_ID  
+	        , USR_UID 
+	        , AUTH_CD 
+	        , USE_YN 
+            , START_YMD
+            , END_YMD
+            , WORK_DAY_CNT
+	        , FRST_INS_DT 
+	        , FRST_INS_USR_UID
+	        , LAST_UPD_DT
+	        , LAST_UPD_USR_UID
+        ) VALUES (
+             #{SESSION_PROJECT_ID}
+           , #{USR_UID} 
+           , IFNULL(#{AUTH_CD}, 'DEVELOPER')
+           , IFNULL(#{USE_YN}, 'Y')
+           , REPLACE(#{START_YMD}, '-', '')
+           , REPLACE(#{END_YMD}, '-', '')
+           , COUNT_WORKDAY(#{SESSION_PROJECT_ID}, REPLACE(#{START_YMD}, '-', ''), 'N', REPLACE(#{END_YMD}, '-', ''), 'N')
+           , CURRENT_TIMESTAMP     
+           , #{SESSION_USR_UID}
+           , CURRENT_TIMESTAMP   
+           , #{SESSION_USR_UID}
+        )
+        ON DUPLICATE KEY UPDATE
+             AUTH_CD =  IFNULL(#{AUTH_CD}, 'DEVELOPER')
+           , USE_YN  =  IFNULL(#{USE_YN}, 'Y')
+           , START_YMD  = REPLACE(#{START_YMD}, '-', '')
+           , END_YMD    = REPLACE(#{END_YMD}, '-', '')
+           , WORK_DAY_CNT = COUNT_WORKDAY(#{SESSION_PROJECT_ID}, REPLACE(#{START_YMD}, '-', ''), 'N', REPLACE(#{END_YMD}, '-', ''), 'N')
+           , LAST_UPD_DT  =   CURRENT_TIMESTAMP 
+           , LAST_UPD_USR_UID =#{SESSION_USR_UID}
+    </insert>
+
+    
+    <delete  id="deleteProjectDeveloper"  parameterType="paramMap">
+       DELETE  /* mapper.pms.pms.deleteProjectDeveloper */
+         FROM PMS_PROJECT_DEVELOPER
+        WHERE PROJECT_ID  = #{SESSION_PROJECT_ID}
+          AND USR_UID     = #{USR_UID} 
+    </delete>
+
+    <delete  id="deleteProjectMenuAll"  parameterType="paramMap">
+       DELETE  /* mapper.pms.pms.deleteProjectMenuAll */
+         FROM PMS_PROJECT_MENU
+        WHERE PROJECT_ID  = #{SESSION_PROJECT_ID}
+    </delete>
+
+    <delete  id="deleteProjectMenuOne"  parameterType="paramMap">
+       DELETE  /* mapper.pms.pms.deleteProjectMenuOne */
+         FROM PMS_PROJECT_MENU
+        WHERE PROJECT_ID  = #{SESSION_PROJECT_ID}
+          AND STEP_NM     = #{STEP_NM}
+          AND MENU_ID     = #{MENU_ID}
+    </delete>
+    
+    <insert  id="saveUploadProjectMenu"  parameterType="paramMap">
+       INSERT  /* mapper.pms.pms.saveUploadProjectMenu */
+         INTO PMS_PROJECT_MENU 
+         (
+		      PROJECT_ID           
+		    , STEP_NM              
+		    , MENU_ID              
+		    , UP_MENU_ID
+		    , MENU1_ID             
+		    , MENU1_NM             
+		    , MENU2_ID             
+		    , MENU2_NM             
+            , MENU3_NM             
+            , MENU_NM             
+		    , DIFF_LEVEL
+		    , PRIOR_LEVEL
+		    , REQ_DAY_CNT
+		    , STATUS_NM            
+		    , PRCS_RT              
+		    , PLAN_START_YMD       
+		    , PLAN_START_HALF_YN   
+		    , PLAN_END_YMD         
+		    , PLAN_END_HALF_YN     
+		    , PLAN_DAY_CNT         
+		    , ACTUAL_START_YMD     
+		    , ACTUAL_START_HALF_YN 
+		    , ACTUAL_END_YMD       
+		    , ACTUAL_END_HALF_YN   
+		    , ACTUAL_DAY_CNT       
+		    , MEMO                 
+		    , FRST_INS_DT          
+		    , FRST_INS_USR_UID     
+		    , LAST_UPD_DT          
+		    , LAST_UPD_USR_UID     
+		    , USR_UID              
+		    , DEL_YN
+         )
+         VALUES 
+         (
+              #{SESSION_PROJECT_ID   }
+            , #{STEP_NM   }
+            , #{MENU_ID   }
+            , #{UP_MENU_ID}
+            , #{MENU1_ID  }
+            , #{MENU1_NM  }
+            , #{MENU2_ID  }
+            , #{MENU2_NM  }
+            , #{MENU_NM  }
+            , #{MENU_NM  }
+            , #{DIFF_LEVEL}
+            , #{PRIOR_LEVEL}
+            , CASE WHEN IFNULL(#{REQ_DAY_CNT}, '') = '' THEN NULL ELSE #{REQ_DAY_CNT} END
+            , #{STATUS_NM }
+            , NULL 
+            , LEAST(#{PLAN_START_YMD       }, #{PLAN_END_YMD         })
+            , #{PLAN_START_HALF_YN   }
+            , GREATEST(#{PLAN_START_YMD       }, #{PLAN_END_YMD         })
+            , #{PLAN_END_HALF_YN     }
+            , COUNT_WORKDAY(#{SESSION_PROJECT_ID   }, #{PLAN_START_YMD}, #{PLAN_START_HALF_YN}, #{PLAN_END_YMD}, #{PLAN_END_HALF_YN})
+
+            , LEAST(#{ACTUAL_START_YMD     }, #{ACTUAL_END_YMD       })
+            , #{ACTUAL_START_HALF_YN }
+            , GREATEST(#{ACTUAL_START_YMD     }, #{ACTUAL_END_YMD       })
+            , #{ACTUAL_END_HALF_YN   }
+            , COUNT_WORKDAY(#{SESSION_PROJECT_ID   }, #{ACTUAL_START_YMD}, #{ACTUAL_START_HALF_YN}, #{ACTUAL_END_YMD}, #{ACTUAL_END_HALF_YN})
+
+            , #{MEMO                 }
+            , CURRENT_TIMESTAMP
+            , #{SESSION_USR_UID     }
+            , CURRENT_TIMESTAMP
+            , #{SESSION_USR_UID     }
+            , (SELECT USR.USR_UID   
+                 FROM USR USR
+                    , PMS_PROJECT_DEVELOPER PPD
+                WHERE PPD.PROJECT_ID = #{SESSION_PROJECT_ID   }
+                  AND USR.USR_UID    = PPD.USR_UID
+                  AND USR.USR_NM     = #{USR_NM}
+                  LIMIT 1)
+            , IFNULL(#{DEL_YN   }, 'N')
+         )
+         ON DUPLICATE KEY UPDATE
+              UP_MENU_ID           = CASE WHEN IFNULL(#{UP_MENU_ID}, '') = '' THEN UP_MENU_ID ELSE #{UP_MENU_ID} END
+            , MENU1_ID             = CASE WHEN IFNULL(#{MENU1_ID  }, '') = '' THEN MENU1_ID   ELSE #{MENU1_ID  }  END
+            , MENU1_NM             = CASE WHEN IFNULL(#{MENU1_NM  }, '') = '' THEN MENU1_NM   ELSE #{MENU1_NM  }  END
+            , MENU2_ID             = CASE WHEN IFNULL(#{MENU2_ID  }, '') = '' THEN MENU2_ID   ELSE #{MENU2_ID  }  END
+            , MENU2_NM             = CASE WHEN IFNULL(#{MENU2_NM  }, '') = '' THEN MENU2_NM   ELSE #{MENU2_NM  }  END
+            , MENU3_NM             = CASE WHEN IFNULL(#{MENU_NM  }, '') = '' THEN MENU_NM   ELSE #{MENU_NM  }  END
+            , MENU_NM              = CASE WHEN IFNULL(#{MENU_NM  }, '') = '' THEN MENU_NM   ELSE #{MENU_NM  }  END
+
+            , DIFF_LEVEL           = CASE WHEN IFNULL(#{DIFF_LEVEL}, '') = '' THEN DIFF_LEVEL   ELSE #{DIFF_LEVEL  }  END
+            , PRIOR_LEVEL          = CASE WHEN IFNULL(#{PRIOR_LEVEL}, '') = '' THEN PRIOR_LEVEL   ELSE #{PRIOR_LEVEL  }  END
+            , REQ_DAY_CNT          = CASE WHEN IFNULL(#{REQ_DAY_CNT}, '') = '' THEN REQ_DAY_CNT ELSE #{REQ_DAY_CNT} END
+            
+            , STATUS_NM            = CASE WHEN IFNULL(#{STATUS_NM }, '') = '' THEN STATUS_NM  ELSE #{STATUS_NM }  END
+
+            , PLAN_START_YMD       = LEAST(#{PLAN_START_YMD       }, #{PLAN_END_YMD         })
+            , PLAN_START_HALF_YN   = #{PLAN_START_HALF_YN   }
+            , PLAN_END_YMD         = GREATEST(#{PLAN_START_YMD       }, #{PLAN_END_YMD         })
+            , PLAN_END_HALF_YN     = #{PLAN_END_HALF_YN     }
+            , PLAN_DAY_CNT         = COUNT_WORKDAY(#{SESSION_PROJECT_ID   }, #{PLAN_START_YMD}, #{PLAN_START_HALF_YN}, #{PLAN_END_YMD}, #{PLAN_END_HALF_YN})
+                       
+            , ACTUAL_START_YMD     = LEAST(#{ACTUAL_START_YMD     }, #{ACTUAL_END_YMD       })
+            , ACTUAL_START_HALF_YN = #{ACTUAL_START_HALF_YN }
+            , ACTUAL_END_YMD       = GREATEST(#{ACTUAL_START_YMD     }, #{ACTUAL_END_YMD       })
+            , ACTUAL_END_HALF_YN   = #{ACTUAL_END_HALF_YN   }
+            , ACTUAL_DAY_CNT       = COUNT_WORKDAY(#{SESSION_PROJECT_ID   }, #{ACTUAL_START_YMD}, #{ACTUAL_START_HALF_YN}, #{ACTUAL_END_YMD}, #{ACTUAL_END_HALF_YN})
+
+            , MEMO                 = CASE WHEN IFNULL(#{MEMO                }, '') = '' THEN MEMO                 ELSE #{MEMO                }  END
+
+            , LAST_UPD_DT          = CURRENT_TIMESTAMP
+            , LAST_UPD_USR_UID     = #{SESSION_USR_UID    }
+            , USR_UID              = CASE WHEN IFNULL(#{USR_NM}, '') = '' THEN USR_UID 
+                                          ELSE (SELECT USR.USR_UID   
+                                                  FROM USR USR
+                                                     , PMS_PROJECT_DEVELOPER PPD
+                                                 WHERE PPD.PROJECT_ID = #{SESSION_PROJECT_ID   }
+                                                   AND USR.USR_UID    = PPD.USR_UID
+                                                   AND USR.USR_NM     = #{USR_NM}
+                                                   LIMIT 1) END
+            , DEL_YN               = IFNULL(#{DEL_YN   }, 'N')
+    </insert>
+    
+    <delete  id="deleteProjectMenu"  parameterType="paramMap">
+    DELETE /* mapper.pms.pms.deleteProjectMenu */
+      FROM PMS_PROJECT_MENU
+     WHERE PROJECT_ID = #{SESSION_PROJECT_ID   }
+       AND STEP_NM    = #{STEP_NM}
+       AND MENU_ID    = #{MENU_ID   }
+    </delete>
+    
+    <insert  id="saveProjectMenu"  parameterType="paramMap">
+       INSERT  /* mapper.pms.pms.saveProjectMenu */
+         INTO PMS_PROJECT_MENU 
+         (
+              PROJECT_ID           
+            , STEP_NM              
+            , MENU_ID              
+            , MENU1_ID             
+            , MENU1_NM             
+            , MENU2_ID             
+            , MENU2_NM             
+            , MENU3_NM             
+            , MENU_NM  
+            , UP_MENU_ID  
+            , DIFF_LEVEL
+            , PRIOR_LEVEL
+            , REQ_DAY_CNT
+            , STATUS_NM            
+            , PRCS_RT              
+            , PLAN_START_YMD       
+            , PLAN_START_HALF_YN   
+            , PLAN_END_YMD         
+            , PLAN_END_HALF_YN     
+            , PLAN_DAY_CNT         
+            , ACTUAL_START_YMD     
+            , ACTUAL_START_HALF_YN 
+            , ACTUAL_END_YMD       
+            , ACTUAL_END_HALF_YN   
+            , ACTUAL_DAY_CNT       
+            , MEMO                 
+            , FRST_INS_DT          
+            , FRST_INS_USR_UID     
+            , LAST_UPD_DT          
+            , LAST_UPD_USR_UID     
+            , USR_UID              
+            , DEL_YN
+         )
+         VALUES 
+         (
+              #{SESSION_PROJECT_ID   }
+            , CASE WHEN IFNULL(#{STEP_NM}, '') = '' THEN #{STEP_NM_NEW} ELSE #{STEP_NM} END
+            , #{MENU_ID   }
+            , #{MENU1_ID  }
+            , #{MENU1_NM  }
+            , #{MENU2_ID  }
+            , #{MENU2_NM  }
+            , #{MENU3_NM  }
+            , #{MENU_NM  }
+            , #{UP_MENU_ID}
+            , #{DIFF_LEVEL}
+            , #{PRIOR_LEVEL}
+            , CASE WHEN #{REQ_DAY_CNT} IN ('null', '') THEN NULL ELSE #{REQ_DAY_CNT} END
+            , #{STATUS_NM }
+            , NULL 
+            , CASE WHEN LENGTH(REPLACE(#{PLAN_START_YMD       }, '-','')) = 8 THEN REPLACE(#{PLAN_START_YMD       }, '-','') ELSE NULL END
+            , #{PLAN_START_HALF_YN   }
+            , CASE WHEN LENGTH(REPLACE(#{PLAN_END_YMD         }, '-','')) = 8 THEN REPLACE(#{PLAN_END_YMD       }, '-','') ELSE NULL END
+            , #{PLAN_END_HALF_YN     }
+            , COUNT_WORKDAY(#{SESSION_PROJECT_ID   }, REPLACE(#{PLAN_START_YMD}, '-',''), #{PLAN_START_HALF_YN}, REPLACE(#{PLAN_END_YMD}, '-',''), #{PLAN_END_HALF_YN})
+
+            , CASE WHEN LENGTH(REPLACE(#{ACTUAL_START_YMD     }, '-','')) = 8 THEN REPLACE(#{ACTUAL_START_YMD       }, '-','') ELSE NULL END
+            , #{ACTUAL_START_HALF_YN }
+            , CASE WHEN LENGTH(REPLACE(#{ACTUAL_END_YMD       }, '-','')) = 8 THEN REPLACE(#{ACTUAL_END_YMD       }, '-','') ELSE NULL END
+            , #{ACTUAL_END_HALF_YN   }
+            , COUNT_WORKDAY(#{SESSION_PROJECT_ID   }, REPLACE(#{ACTUAL_START_YMD}, '-',''), #{ACTUAL_START_HALF_YN}, REPLACE(#{ACTUAL_END_YMD}, '-',''), #{ACTUAL_END_HALF_YN})
+
+            , #{MEMO                 }
+            , CURRENT_TIMESTAMP
+            , #{SESSION_USR_UID     }
+            , CURRENT_TIMESTAMP
+            , #{SESSION_USR_UID     }
+            , #{DEVELOPER           }
+            , IFNULL(#{DEL_YN   }, 'N')
+         )
+         ON DUPLICATE KEY UPDATE
+         
+              MENU1_ID             = CASE WHEN IFNULL(#{MENU1_ID  }, '') = '' THEN MENU1_ID   ELSE #{MENU1_ID  }  END
+            , MENU1_NM             = CASE WHEN IFNULL(#{MENU1_NM  }, '') = '' THEN MENU1_NM   ELSE #{MENU1_NM  }  END
+            , MENU2_ID             = CASE WHEN IFNULL(#{MENU2_ID  }, '') = '' THEN MENU2_ID   ELSE #{MENU2_ID  }  END
+            , MENU2_NM             = CASE WHEN IFNULL(#{MENU2_NM  }, '') = '' THEN MENU2_NM   ELSE #{MENU2_NM  }  END
+            , MENU3_NM             = CASE WHEN IFNULL(#{MENU3_NM  }, '') = '' THEN MENU3_NM   ELSE #{MENU3_NM  }  END
+            , MENU_NM              = CASE WHEN IFNULL(#{MENU_NM  }, '') = '' THEN MENU_NM   ELSE #{MENU_NM  } END
+            , UP_MENU_ID           = #{UP_MENU_ID}
+            , DIFF_LEVEL           = #{DIFF_LEVEL}
+            , PRIOR_LEVEL          = #{PRIOR_LEVEL}
+            , REQ_DAY_CNT          = CASE WHEN #{REQ_DAY_CNT} IN ('null', '') THEN NULL ELSE #{REQ_DAY_CNT} END
+
+            , STATUS_NM            = #{STATUS_NM }
+
+            , PLAN_START_YMD       = CASE WHEN LENGTH(REPLACE(#{PLAN_START_YMD       }, '-','')) = 8 THEN REPLACE(#{PLAN_START_YMD       }, '-','') ELSE NULL END
+            , PLAN_START_HALF_YN   = #{PLAN_START_HALF_YN   }
+            , PLAN_END_YMD         = CASE WHEN LENGTH(REPLACE(#{PLAN_END_YMD         }, '-','')) = 8 THEN REPLACE(#{PLAN_END_YMD       }, '-','') ELSE NULL END
+            , PLAN_END_HALF_YN     = #{PLAN_END_HALF_YN     }
+            , PLAN_DAY_CNT         = COUNT_WORKDAY(#{SESSION_PROJECT_ID   }, REPLACE(#{PLAN_START_YMD}, '-',''), #{PLAN_START_HALF_YN}, REPLACE(#{PLAN_END_YMD}, '-',''), #{PLAN_END_HALF_YN})
+                       
+            , ACTUAL_START_YMD     = CASE WHEN LENGTH(REPLACE(#{ACTUAL_START_YMD     }, '-','')) = 8 THEN REPLACE(#{ACTUAL_START_YMD       }, '-','') ELSE NULL END
+            , ACTUAL_START_HALF_YN = #{ACTUAL_START_HALF_YN }
+            , ACTUAL_END_YMD       = CASE WHEN LENGTH(REPLACE(#{ACTUAL_END_YMD       }, '-','')) = 8 THEN REPLACE(#{ACTUAL_END_YMD       }, '-','') ELSE NULL END
+            , ACTUAL_END_HALF_YN   = #{ACTUAL_END_HALF_YN   }
+            , ACTUAL_DAY_CNT       = COUNT_WORKDAY(#{SESSION_PROJECT_ID   }, REPLACE(#{ACTUAL_START_YMD}, '-',''), #{ACTUAL_START_HALF_YN}, REPLACE(#{ACTUAL_END_YMD}, '-',''), #{ACTUAL_END_HALF_YN})
+
+            , MEMO                 = #{MEMO }
+
+            , LAST_UPD_DT          = CURRENT_TIMESTAMP
+            , LAST_UPD_USR_UID     = #{SESSION_USR_UID    }
+            , USR_UID              = #{DEVELOPER          }
+            , DEL_YN               = IFNULL(#{DEL_YN   }, 'N')
+    </insert>
+    
+    <insert  id="saveProjectMenu_DEPRECATED"  parameterType="paramMap">
+       INSERT  /* mapper.pms.pms.saveProjectMenu_DEPRECATED */
+         INTO PMS_PROJECT_MENU 
+         (
+              PROJECT_ID           
+            , STEP_NM              
+            , MENU_ID              
+            , MENU1_ID             
+            , MENU1_NM             
+            , MENU2_ID             
+            , MENU2_NM             
+            , MENU3_NM             
+            , STATUS_NM            
+            , PRCS_RT              
+            , PLAN_START_YMD       
+            , PLAN_START_HALF_YN   
+            , PLAN_END_YMD         
+            , PLAN_END_HALF_YN     
+            , PLAN_DAY_CNT         
+            , ACTUAL_START_YMD     
+            , ACTUAL_START_HALF_YN 
+            , ACTUAL_END_YMD       
+            , ACTUAL_END_HALF_YN   
+            , ACTUAL_DAY_CNT       
+            , MEMO                 
+            , FRST_INS_DT          
+            , FRST_INS_USR_UID     
+            , LAST_UPD_DT          
+            , LAST_UPD_USR_UID     
+            , USR_UID              
+         )
+         VALUES 
+         (
+              #{SESSION_PROJECT_ID   }
+            , #{STEP_NM              }
+            , #{MENU_ID              }
+            , #{MENU1_ID             }
+            , #{MENU1_NM             }
+            , #{MENU2_ID             }
+            , #{MENU2_NM             }
+            , #{MENU3_NM             }
+            , #{STATUS_NM            }
+            , NULL 
+            , #{PLAN_START_YMD       }
+            , #{PLAN_START_HALF_YN   }
+            , #{PLAN_END_YMD         }
+            , #{PLAN_END_HALF_YN     }
+            , ABS(TIMESTAMPDIFF(HOUR, DATE_ADD(STR_TO_DATE(CONCAT(#{PLAN_END_YMD}, CASE WHEN #{PLAN_END_HALF_YN} = 'Y' THEN '12' ELSE '00' END), '%Y%m%d%H'),
+                       INTERVAL CASE WHEN #{PLAN_END_HALF_YN} = 'Y' THEN 0 ELSE 1 END DAY),
+                       DATE_ADD(STR_TO_DATE(CONCAT(#{PLAN_START_YMD}, CASE WHEN #{PLAN_START_HALF_YN} = 'Y' THEN '12' ELSE '00' END), '%Y%m%d%H'),
+                       INTERVAL CASE WHEN #{PLAN_START_HALF_YN} = 'Y' THEN 0 ELSE 1 END DAY))/24)
+            , #{ACTUAL_START_YMD     }
+            , #{ACTUAL_START_HALF_YN }
+            , #{ACTUAL_END_YMD       }
+            , #{ACTUAL_END_HALF_YN   }
+            , ABS(TIMESTAMPDIFF(HOUR, DATE_ADD(STR_TO_DATE(CONCAT(#{ACTUAL_END_YMD}, CASE WHEN #{ACTUAL_END_HALF_YN} = 'Y' THEN '12' ELSE '00' END), '%Y%m%d%H'),
+                       INTERVAL CASE WHEN #{ACTUAL_END_HALF_YN} = 'Y' THEN 0 ELSE 1 END DAY),
+                       DATE_ADD(STR_TO_DATE(CONCAT(#{ACTUAL_START_YMD}, CASE WHEN #{ACTUAL_START_HALF_YN} = 'Y' THEN '12' ELSE '00' END), '%Y%m%d%H'),
+                       INTERVAL CASE WHEN #{ACTUAL_START_HALF_YN} = 'Y' THEN 0 ELSE 1 END DAY))/24)
+            , #{MEMO                 }
+            , CURRENT_TIMESTAMP
+            , #{SESSION_USR_UID     }
+            , CURRENT_TIMESTAMP
+            , #{SESSION_USR_UID     }
+            , (SELECT USR.USR_UID   
+                 FROM USR USR
+                    , PMS_PROJECT_DEVELOPER PPD
+                WHERE PPD.PROJECT_ID = #{SESSION_PROJECT_ID   }
+                  AND USR.USR_UID    = PPD.USR_UID
+                  AND USR.USR_NM     = #{USR_NM}
+                  LIMIT 1)
+         )
+         ON DUPLICATE KEY UPDATE
+         
+              MENU1_ID             = CASE WHEN IFNULL(#{MENU1_ID            }, '') = '' THEN MENU1_ID             ELSE #{MENU1_ID            }  END
+            , MENU1_NM             = CASE WHEN IFNULL(#{MENU1_NM            }, '') = '' THEN MENU1_NM             ELSE #{MENU1_NM            }  END
+            , MENU2_ID             = CASE WHEN IFNULL(#{MENU2_ID            }, '') = '' THEN MENU2_ID             ELSE #{MENU2_ID            }  END
+            , MENU2_NM             = CASE WHEN IFNULL(#{MENU2_NM            }, '') = '' THEN MENU2_NM             ELSE #{MENU2_NM            }  END
+            , MENU3_NM             = CASE WHEN IFNULL(#{MENU3_NM            }, '') = '' THEN MENU3_NM             ELSE #{MENU3_NM            }  END
+            , STATUS_NM            = CASE WHEN IFNULL(#{STATUS_NM           }, '') = '' THEN STATUS_NM            ELSE #{STATUS_NM           }  END
+
+            , PLAN_START_YMD       = #{PLAN_START_YMD       }
+            , PLAN_START_HALF_YN   = #{PLAN_START_HALF_YN   }
+            , PLAN_END_YMD         = #{PLAN_END_YMD         }
+            , PLAN_END_HALF_YN     = #{PLAN_END_HALF_YN     }
+            , PLAN_DAY_CNT         = ABS(TIMESTAMPDIFF(HOUR, DATE_ADD(STR_TO_DATE(CONCAT(#{PLAN_END_YMD}, CASE WHEN #{PLAN_END_HALF_YN} = 'Y' THEN '12' ELSE '00' END), '%Y%m%d%H'),
+                                              INTERVAL CASE WHEN #{PLAN_END_HALF_YN} = 'Y' THEN 0 ELSE 1 END DAY),
+                                              DATE_ADD(STR_TO_DATE(CONCAT(#{PLAN_START_YMD}, CASE WHEN #{PLAN_START_HALF_YN} = 'Y' THEN '12' ELSE '00' END), '%Y%m%d%H'),
+                                              INTERVAL CASE WHEN #{PLAN_START_HALF_YN} = 'Y' THEN 0 ELSE 1 END DAY))/24)
+                       
+            , ACTUAL_START_YMD     = #{ACTUAL_START_YMD     }
+            , ACTUAL_START_HALF_YN = #{ACTUAL_START_HALF_YN }
+            , ACTUAL_END_YMD       = #{ACTUAL_END_YMD       }
+            , ACTUAL_END_HALF_YN   = #{ACTUAL_END_HALF_YN   }
+            , ACTUAL_DAY_CNT       = ABS(TIMESTAMPDIFF(HOUR, DATE_ADD(STR_TO_DATE(CONCAT(#{ACTUAL_END_YMD}, CASE WHEN #{ACTUAL_END_HALF_YN} = 'Y' THEN '12' ELSE '00' END), '%Y%m%d%H'),
+                                              INTERVAL CASE WHEN #{ACTUAL_END_HALF_YN} = 'Y' THEN 0 ELSE 1 END DAY),
+                                              DATE_ADD(STR_TO_DATE(CONCAT(#{ACTUAL_START_YMD}, CASE WHEN #{ACTUAL_START_HALF_YN} = 'Y' THEN '12' ELSE '00' END), '%Y%m%d%H'),
+                                              INTERVAL CASE WHEN #{ACTUAL_START_HALF_YN} = 'Y' THEN 0 ELSE 1 END DAY))/24)
+
+            , MEMO                 = CASE WHEN IFNULL(#{MEMO                }, '') = '' THEN MEMO                 ELSE #{MEMO                }  END
+
+            , LAST_UPD_DT          = CURRENT_TIMESTAMP
+            , LAST_UPD_USR_UID     = #{SESSION_USR_UID    }
+            , USR_UID              = CASE WHEN IFNULL(#{USR_NM}, '') = '' THEN USR_UID 
+                                          ELSE (SELECT USR.USR_UID   
+                                                  FROM USR USR
+                                                     , PMS_PROJECT_DEVELOPER PPD
+                                                 WHERE PPD.PROJECT_ID = #{SESSION_PROJECT_ID   }
+                                                   AND USR.USR_UID    = PPD.USR_UID
+                                                   AND USR.USR_NM     = #{USR_NM}
+                                                   LIMIT 1) END
+    </insert>
+    
+    
+    <select id="selectProjectMenu"  parameterType="paramMap" resultType="resultMap">
+       SELECT /* mapper.pms.pms.selectProjectMenu */
+              PPM.STEP_NM              
+            , PPM.MENU_ID              
+            /*
+            , PPM.MENU1_ID             
+            , PPM.MENU1_NM             
+            , PPM.MENU2_ID             
+            , PPM.MENU2_NM             
+            , PPM.MENU3_NM             
+            */
+            , PPM.MENU_NM
+            , PPM.UP_MENU_ID
+            , (SELECT MENU_NM 
+                 FROM PMS_PROJECT_MENU
+                WHERE PROJECT_ID = PPM.PROJECT_ID
+                  AND STEP_NM    = PPM.STEP_NM
+                  AND MENU_ID    = PPM.UP_MENU_ID) AS UP_MENU_NM
+            
+            , CASE WHEN IFNULL(PPM.DIFF_LEVEL, '') NOT IN ('상', '중', '하') THEN '' ELSE IFNULL(PPM.DIFF_LEVEL, '') END AS DIFF_LEVEL
+            , CASE WHEN IFNULL(PPM.PRIOR_LEVEL, '') NOT IN ('상', '중', '하') THEN '' ELSE IFNULL(PPM.PRIOR_LEVEL, '') END AS PRIOR_LEVEL
+            
+            , PPM.REQ_DAY_CNT
+            , IFNULL(PPM.STATUS_NM , '') AS  STATUS_NM
+            , PPM.PRCS_RT              
+            , DATE_FORMAT(STR_TO_DATE(PPM.PLAN_START_YMD, '%Y%m%d'), '%Y-%m-%d') AS PLAN_START_YMD
+            , PPM.PLAN_START_HALF_YN   
+            , CONCAT(DATE_FORMAT(STR_TO_DATE(PPM.PLAN_START_YMD, '%Y%m%d'), '%Y%m%d'), CASE WHEN PPM.PLAN_START_HALF_YN = 'Y' THEN ' 12' ELSE '' END) AS PLAN_START_YMD_WITH_HALF
+            , DATE_FORMAT(STR_TO_DATE(PPM.PLAN_END_YMD, '%Y%m%d'), '%Y-%m-%d') AS  PLAN_END_YMD
+            , PPM.PLAN_END_HALF_YN     
+            , CONCAT(DATE_FORMAT(STR_TO_DATE(PPM.PLAN_END_YMD, '%Y%m%d'), '%Y%m%d'), CASE WHEN PPM.PLAN_END_HALF_YN = 'Y' THEN ' 12' ELSE '' END) AS PLAN_END_YMD_WITH_HALF
+            , PPM.PLAN_DAY_CNT         
+            , DATE_FORMAT(STR_TO_DATE(PPM.ACTUAL_START_YMD, '%Y%m%d'), '%Y-%m-%d') AS  ACTUAL_START_YMD
+            , PPM.ACTUAL_START_HALF_YN 
+            , CONCAT(DATE_FORMAT(STR_TO_DATE(PPM.ACTUAL_START_YMD, '%Y%m%d'), '%Y%m%d'), CASE WHEN PPM.ACTUAL_START_HALF_YN = 'Y' THEN ' 12' ELSE '' END) AS ACTUAL_START_YMD_WITH_HALF
+            , DATE_FORMAT(STR_TO_DATE(PPM.ACTUAL_END_YMD, '%Y%m%d'), '%Y-%m-%d') AS  ACTUAL_END_YMD
+            , PPM.ACTUAL_END_HALF_YN   
+            , CONCAT(DATE_FORMAT(STR_TO_DATE(PPM.ACTUAL_END_YMD, '%Y%m%d'), '%Y%m%d'), CASE WHEN PPM.ACTUAL_END_HALF_YN = 'Y' THEN ' 12' ELSE '' END) AS ACTUAL_END_YMD_WITH_HALF
+            , PPM.ACTUAL_DAY_CNT       
+            , PPM.MEMO                 
+            , CASE WHEN PPM.USR_UID = 'null' THEN '' ELSE IFNULL(PPM.USR_UID, '') END  AS DEVELOPER
+            , USR.USR_NM
+            , (SELECT COUNT(*) 
+                 FROM PMS_PROJECT_MENU_TODO
+                WHERE PROJECT_ID = PPM.PROJECT_ID
+                  AND STEP_NM = PPM.STEP_NM 
+                  AND MENU_ID = PPM.MENU_ID
+                  AND IFNULL(DEL_YN, 'N') = 'N'
+                  AND IFNULL(TRT_YMD, '') = '' ) AS TODO_CNT
+            
+         FROM PMS_PROJECT_MENU PPM
+              LEFT OUTER JOIN USR USR
+                   ON PPM.USR_UID = USR.USR_UID
+        WHERE PPM.PROJECT_ID = #{SESSION_PROJECT_ID   }
+            <if test='STEP_NM!=null and STEP_NM!= "" '>
+            AND PPM.STEP_NM = #{STEP_NM}
+            </if> 
+          
+          AND IFNULL(PPM.DEL_YN, 'N')  = 'N'
+        ORDER BY MENU_ID
+    </select>
+    
+    <select id="selectTodoCount"  parameterType="paramMap" resultType="resultMap">
+      SELECT /* mapper.pms.pms.selectTodoCount */
+             COUNT(*) AS CNT
+        FROM PMS_PROJECT_MENU_TODO
+       WHERE PROJECT_ID = #{SESSION_PROJECT_ID   }
+         AND STEP_NM = #{STEP_NM   }
+         AND MENU_ID = #{MENU_ID   }
+         AND IFNULL(DEL_YN, 'N') = 'N'
+         AND IFNULL(TRT_YMD, '') = '' 
+    </select>
+    
+    <insert  id="saveTodo"  parameterType="paramMap">
+       INSERT  /* mapper.pms.pms.saveTodo */
+         INTO PMS_PROJECT_MENU_TODO 
+         (
+               PROJECT_ID          
+             , STEP_NM             
+             , MENU_ID             
+             , TODO_UID            
+             , TODO                
+             , PLAN_YMD             
+             , TRT_YMD              
+             , DEL_YN
+             , FRST_INS_DT         
+             , FRST_INS_USR_UID    
+             , LAST_UPD_DT         
+             , LAST_UPD_USR_UID    
+         )
+         VALUES 
+         (
+              #{SESSION_PROJECT_ID   }
+            , #{STEP_NM              }
+            , #{MENU_ID              }
+            , #{TODO_UID             }
+            
+            , #{TODO                }
+            , REPLACE(#{PLAN_YMD    }, '-', '')
+            , REPLACE(#{TRT_YMD    }, '-', '')
+            , CASE WHEN IFNULL(#{DEL_YN}, '') = '' THEN 'N' ELSE #{DEL_YN} END
+            
+            , CURRENT_TIMESTAMP
+            , #{SESSION_USR_UID     }
+            , CURRENT_TIMESTAMP
+            , #{SESSION_USR_UID     }
+         )
+         ON DUPLICATE KEY UPDATE
+         
+ 
+              TODO            = #{TODO                }                                            
+            , PLAN_YMD        = REPLACE(#{PLAN_YMD    }, '-', '')                                  
+            , TRT_YMD        = REPLACE(#{TRT_YMD    }, '-', '')                                  
+            , DEL_YN          = CASE WHEN IFNULL(#{DEL_YN}, '') = '' THEN 'N' ELSE #{DEL_YN} END   
+            , LAST_UPD_DT          = CURRENT_TIMESTAMP
+            , LAST_UPD_USR_UID     = #{SESSION_USR_UID    }
+    </insert>
+    
+    
+   <select id="selectTodo"  parameterType="paramMap" resultType="resultMap">
+       SELECT /* mapper.pms.pms.selectTodo */
+               PROJECT_ID          
+             , STEP_NM             
+             , MENU_ID             
+             , TODO_UID            
+             , TODO                
+             , CASE WHEN IFNULL(PLAN_YMD, '') = '' THEN '' 
+                    ELSE DATE_FORMAT(STR_TO_DATE(PLAN_YMD, '%Y%m%d'), '%Y-%m-%d') END AS PLAN_YMD          
+             , CASE WHEN IFNULL(TRT_YMD, '') = '' THEN '' 
+                    ELSE DATE_FORMAT(STR_TO_DATE(TRT_YMD, '%Y%m%d'), '%Y-%m-%d') END AS TRT_YMD               
+             , DEL_YN
+             , DATE_FORMAT(FRST_INS_DT, '%Y-%m-%d') AS RGIST_YMD
+             , FRST_INS_DT         
+             , FRST_INS_USR_UID    
+             , LAST_UPD_DT         
+             , LAST_UPD_USR_UID    
+         FROM PMS_PROJECT_MENU_TODO 
+        WHERE PROJECT_ID = #{SESSION_PROJECT_ID   }
+          AND STEP_NM = #{STEP_NM}
+          AND MENU_ID = #{MENU_ID}
+          AND IFNULL(DEL_YN, 'N')  = 'N'
+        ORDER BY FRST_INS_DT, TODO_UID
+    </select>
+    
+    <insert  id="saveProjectHoliday"  parameterType="paramMap">
+       INSERT  /* mapper.pms.pms.saveProjectHoliday */
+         INTO PMS_PROJECT_HOLIDAY 
+         (
+			  PROJECT_ID  
+			, HOLIDAY_YMD  
+			, HOLIDAY_NM  
+			, USE_YN  
+			, FRST_INS_DT  
+			, FRST_INS_USR_UID  
+         )
+         VALUES 
+         (
+              #{SESSION_PROJECT_ID   }
+            , REPLACE(#{HOLIDAY_YMD          }, '-', '')
+            , #{HOLIDAY_NM           }
+            , #{USE_YN               }
+            
+            , CURRENT_TIMESTAMP
+            , #{SESSION_USR_UID     }
+         )
+         ON DUPLICATE KEY UPDATE
+              HOLIDAY_NM       = #{HOLIDAY_NM           }
+            , USE_YN           = #{USE_YN               }
+            , FRST_INS_DT      = CURRENT_TIMESTAMP      
+            , FRST_INS_USR_UID = #{SESSION_USR_UID     }
+     </insert>
+
+    <delete  id="deleteProjectHoliday"  parameterType="paramMap">
+       DELETE  /* mapper.pms.pms.deleteProjectHoliday */
+         FROM PMS_PROJECT_HOLIDAY 
+        WHERE PROJECT_ID  = #{SESSION_PROJECT_ID   }
+          AND HOLIDAY_YMD = REPLACE(#{HOLIDAY_YMD }, '-', '')
+    </delete>
+    
+    <update  id="updateProjectWorkDayCnt"  parameterType="paramMap">
+        UPDATE /* mapper.pms.pms.updateProjectWorkDayCnt */
+               PMS_PROJECT_MENU
+           SET 
+              PLAN_DAY_CNT         = COUNT_WORKDAY(PROJECT_ID, PLAN_START_YMD, PLAN_START_HALF_YN, PLAN_END_YMD, PLAN_END_HALF_YN)
+            , ACTUAL_DAY_CNT       = COUNT_WORKDAY(PROJECT_ID, ACTUAL_START_YMD, ACTUAL_START_HALF_YN, ACTUAL_END_YMD, ACTUAL_END_HALF_YN)
+
+            , LAST_UPD_DT          = CURRENT_TIMESTAMP
+            , LAST_UPD_USR_UID     = #{SESSION_USR_UID    }
+
+         WHERE PROJECT_ID  = #{SESSION_PROJECT_ID   }
+			<foreach collection="HOLIDAYS" item="item" open=" AND ( " close=")" separator=" OR ">
+			      REPLACE(#{item}, '-', '') BETWEEN PLAN_START_YMD AND PLAN_END_YMD
+			     OR REPLACE(#{item}, '-', '') BETWEEN ACTUAL_START_YMD AND ACTUAL_END_YMD
+			</foreach>
+    </update>
+
+    <update  id="updateDeveloperWorkDayCnt"  parameterType="paramMap">
+        UPDATE /* mapper.pms.pms.updateDeveloperWorkDayCnt */
+               PMS_PROJECT_DEVELOPER
+           SET 
+              WORK_DAY_CNT       = COUNT_WORKDAY(PROJECT_ID, START_YMD, 'N', END_YMD,  'N')
+
+            , LAST_UPD_DT          = CURRENT_TIMESTAMP
+            , LAST_UPD_USR_UID     = #{SESSION_USR_UID    }
+
+         WHERE PROJECT_ID  = #{SESSION_PROJECT_ID   }
+            <foreach collection="HOLIDAYS" item="item" open=" AND ( " close=")" separator=" OR ">
+                  REPLACE(#{item}, '-', '') BETWEEN START_YMD AND END_YMD
+            </foreach>
+    </update>
+
+</mapper>

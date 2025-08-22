@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="mapper.erd.sequence">
+
+    <!--  도메인 삭제 -->
+    <delete  id="deleteSequence"  parameterType="paramMap">
+        UPDATE SEQNC 
+           SET USE_YN           = 'N'
+             , LAST_UPD_DT      = SYSDATE
+             , LAST_UPD_USR_UID = #{SESSION_USR_NM}
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}
+           AND VERSN      = #{SESSION_VERSN}
+           AND SEQNC_NM   = #{ORI_SEQNC_NM}
+    </delete>
+    
+    <!--  시퀀스 목록 조회. -->
+    <select id="selectSequenceList"  parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.erd.sequence.selectSequenceList */   
+               PROJECT_ID 
+             , SEQNC_ID
+             , SEQNC_NM 
+             , SEQNC_DESC 
+             , BGN_VAL 
+             , END_VAL 
+             , INC_VAL 
+             , USE_YN 
+             , TABL_SCD        
+             , (SELECT CD_NM
+                 FROM CD
+                WHERE CD_GRP = 'TABL_SCD'
+                  AND CD     = SNC.TABL_SCD)  AS TABL_SCD_NM 
+             , TRT_USR_UID     
+             , TRT_DT          
+             , DATE_FORMAT(TRT_DT, '%Y-%m-%d %H:%i:%S') AS TRT_DT_FMT
+             , ENTITY_NM 
+             , COLMN_NM 
+
+            , (SELECT CASE WHEN TRT_DT IS NOT NULL THEN 'true' ELSE NULL END
+                 FROM SEQNC_SCD WHERE PROJECT_ID  = SNC.PROJECT_ID 
+                                              AND VERSN       = SNC.VERSN 
+                                              AND SEQNC_ID    = SNC.SEQNC_ID 
+                                              AND SEQNC_SCD   = 'TABL_SCD_030') AS TABL_SCD_030
+            , (SELECT CASE WHEN TRT_DT IS NOT NULL THEN 'true' ELSE NULL END
+                 FROM SEQNC_SCD WHERE PROJECT_ID  = SNC.PROJECT_ID 
+                                              AND VERSN       = SNC.VERSN 
+                                              AND SEQNC_ID    = SNC.SEQNC_ID
+                                              AND SEQNC_SCD   = 'TABL_SCD_040') AS TABL_SCD_040
+            , (SELECT CASE WHEN TRT_DT IS NOT NULL THEN 'true' ELSE NULL END
+                 FROM SEQNC_SCD WHERE PROJECT_ID  = SNC.PROJECT_ID 
+                                              AND VERSN       = SNC.VERSN 
+                                              AND SEQNC_ID    = SNC.SEQNC_ID
+                                              AND SEQNC_SCD   = 'TABL_SCD_050') AS TABL_SCD_050
+            , (SELECT CASE WHEN TRT_DT IS NOT NULL THEN 'true' ELSE NULL END
+                 FROM SEQNC_SCD WHERE PROJECT_ID  = SNC.PROJECT_ID 
+                                              AND VERSN       = SNC.VERSN 
+                                              AND SEQNC_ID    = SNC.SEQNC_ID
+                                              AND SEQNC_SCD   = 'TABL_SCD_060') AS TABL_SCD_060
+            , (SELECT CASE WHEN TRT_DT IS NOT NULL THEN 'true' ELSE NULL END
+                 FROM SEQNC_SCD WHERE PROJECT_ID  = SNC.PROJECT_ID 
+                                              AND VERSN       = SNC.VERSN 
+                                              AND SEQNC_ID    = SNC.SEQNC_ID
+                                              AND SEQNC_SCD   = 'TABL_SCD_070') AS TABL_SCD_070
+
+          FROM SEQNC  SNC
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}
+           AND VERSN      = #{SESSION_VERSN}
+          /*
+           AND CASE WHEN SNC.TABL_SCD  = 'TABL_SCD_020' AND CASE WHEN SNC.USE_YN = 'N' THEN 'N' ELSE 'Y' END = 'N' THEN 'N'
+                    WHEN CASE WHEN SNC.USE_YN = 'N' THEN 'N' ELSE 'Y' END AND IFNULL(SNC.TRT_DT, CURRENT_TIMESTAMP) <![CDATA[ < ]]>  date_add(CURRENT_TIMESTAMP , interval SESSION_COLUMN_DISPLAY_DAYCNT day) THEN 'N' 
+                    ELSE 'Y' END = 'Y'
+           */
+        <if test="SEQNC_NM != null">
+        AND 
+             (<choose>
+                    <when test='"Y".equals(EXACT_YN)'>
+                        <foreach collection="SEQNC_NM" item="ITEM" open=" AND UPPER(SEQNC_NM) IN (" close=")" separator=",">
+                          UPPER(REPLACE(#{ITEM},' ',''))
+                        </foreach>
+                    </when>
+                    <otherwise> 
+                         <foreach collection="SEQNC_NM" item="ITEM" open="( " close=")" separator=" OR ">
+                               UPPER(SEQNC_NM) LIKE CONCAT('%', UPPER(REPLACE(#{ITEM},' ','')), '%')
+                         </foreach>
+                    </otherwise>
+              </choose>)
+        </if>
+        <if test='USE_YN_ALL == null or "".equals(USE_YN_ALL )'>
+           -- AND USE_YN = 'Y'
+        </if>
+        <if test='SEQNC_SCD != null and !"".equals(SEQNC_SCD) '>
+            <choose>
+                <when test='SEQNC_SCD.indexOf("NOT") > 0 '>
+                 AND NOT EXISTS ( SELECT 'Y'
+                           FROM SEQNC_SCD
+                          WHERE PROJECT_ID = SNC.PROJECT_ID
+                            AND VERSN      = SNC.VERSN
+                            AND SEQNC_ID   = SNC.SEQNC_ID
+                            AND SEQNC_SCD  = REPLACE(#{SEQNC_SCD}, '_NOT', '') )
+
+                </when>
+                <otherwise>
+                 AND EXISTS ( SELECT 'Y'
+                           FROM SEQNC_SCD
+                          WHERE PROJECT_ID = SNC.PROJECT_ID
+                            AND VERSN      = SNC.VERSN
+                            AND SEQNC_ID   = SNC.SEQNC_ID
+                            AND SEQNC_SCD  = REPLACE(#{SEQNC_SCD}, '_NOT', '') )
+                </otherwise>
+            </choose>
+        </if>
+         ORDER BY SEQNC_NM
+     </select>
+     
+    <!--  시퀀스 등록 -->
+    <insert  id="saveSequence"  parameterType="paramMap">
+        INSERT /* mapper.erd.sequence.saveSequence */   
+              INTO SEQNC (
+             PROJECT_ID  
+           , VERSN    
+           , SEQNC_ID
+           , SEQNC_NM 
+           , SEQNC_DESC 
+           , BGN_VAL 
+           , END_VAL 
+           , INC_VAL 
+           , USE_YN 
+           , TABL_SCD 
+           , TRT_USR_UID 
+           , TRT_DT 
+           , ENTITY_NM 
+           , COLMN_NM 
+           , FRST_INS_DT     
+           , FRST_INS_USR_UID
+           , LAST_UPD_DT     
+           , LAST_UPD_USR_UID
+           , LOG_ID
+           , CHG_DDL
+           , CHG_CTNT
+           , CHG_CTNT_ABR
+        ) VALUES (
+             #{SESSION_PROJECT_ID}  
+           , #{SESSION_VERSN}   
+           , #{SEQNC_ID}
+           , #{SEQNC_NM}
+           , #{SEQNC_DESC}
+           , #{BGN_VAL}
+           , #{END_VAL}
+           , #{INC_VAL}
+           , #{USE_YN}
+           , #{TABL_SCD} 
+           , #{SESSION_USR_UID} 
+           , CURRENT_TIMESTAMP 
+           , #{ENTITY_NM}
+           , #{COLMN_NM}
+           , CURRENT_TIMESTAMP     
+           , #{SESSION_USR_UID}
+           , CURRENT_TIMESTAMP   
+           , #{SESSION_USR_UID}
+           , #{LOG_ID}
+           , '시퀀스 생성'
+           , CONCAT('시퀀스 "', #{SEQNC_NM}, '"이 ', IFNULL((SELECT CD_NM FROM CD WHERE CD = #{TABL_SCD}), '반영"'), '되었습니다.')
+           , CONCAT( #{SEQNC_NM}, ' 생성')
+        )
+        ON DUPLICATE KEY UPDATE
+             LOG_ID       = #{LOG_ID}
+           , CHG_DDL      = CASE WHEN SEQNC_NM != #{SEQNC_NM} AND USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'N' 
+                                      THEN '시퀀스 변경(삭제)'
+                                 WHEN SEQNC_NM != #{SEQNC_NM} AND USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'Y'
+                                      THEN '시퀀스 변경(삭제취소)'
+                                 WHEN SEQNC_NM != #{SEQNC_NM} AND USE_YN = IFNULL(#{USE_YN}, USE_YN) 
+                                      THEN '시퀀스 변경'
+                                 WHEN SEQNC_NM = #{SEQNC_NM} AND USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'N'
+                                      THEN '시퀀스 삭제'
+                                 WHEN SEQNC_NM = #{SEQNC_NM} AND USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'Y'
+                                      THEN '시퀀스 삭제취소'
+                                 WHEN SEQNC_NM = #{SEQNC_NM} AND USE_YN = IFNULL(#{USE_YN}, USE_YN) AND TABL_SCD != #{TABL_SCD}
+                                      THEN '시퀀스 변경'
+                                 ELSE NULL END
+           , CHG_CTNT     = CASE WHEN SEQNC_NM != #{SEQNC_NM} AND USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'N' 
+                                      THEN CONCAT('시퀀스 "', SEQNC_NM, '"이 ->"', #{SEQNC_NM}, '"로 변경 및 삭제되어', IFNULL((SELECT CD_NM FROM CD WHERE CD = #{TABL_SCD}), '반영"'), '되었습니다.')
+                                 WHEN SEQNC_NM != #{SEQNC_NM} AND USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'Y'
+                                      THEN CONCAT('시퀀스 "', SEQNC_NM, '"이 ->"', #{SEQNC_NM}, '"로 변경 및 삭제취소되어', IFNULL((SELECT CD_NM FROM CD WHERE CD = #{TABL_SCD}), '반영"'), '되었습니다.')
+                                 WHEN SEQNC_NM != #{SEQNC_NM} AND USE_YN = IFNULL(#{USE_YN}, USE_YN) 
+                                      THEN CONCAT('시퀀스 "', SEQNC_NM, '"이 ->"', #{SEQNC_NM}, '"로 변경되어' , IFNULL((SELECT CD_NM FROM CD WHERE CD = #{TABL_SCD}), '반영"'), '되었습니다.')
+                                 WHEN SEQNC_NM = #{SEQNC_NM} AND USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'N'
+                                      THEN CONCAT('시퀀스 "', SEQNC_NM, '"가 삭제되어' , IFNULL((SELECT CD_NM FROM CD WHERE CD = #{TABL_SCD}), '반영"'), '되었습니다.')
+                                 WHEN SEQNC_NM = #{SEQNC_NM} AND USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'Y'
+                                      THEN CONCAT('시퀀스 "', SEQNC_NM, '"가 삭제취소되어' , IFNULL((SELECT CD_NM FROM CD WHERE CD = #{TABL_SCD}), '반영"'), '되었습니다.')
+                                 WHEN SEQNC_NM = #{SEQNC_NM} AND USE_YN = IFNULL(#{USE_YN}, USE_YN) AND TABL_SCD != #{TABL_SCD}
+                                      THEN CONCAT('시퀀스 "', SEQNC_NM, '"가 ', CASE WHEN USE_YN != 'Y' THEN '삭제상태에서' ELSE '' END , IFNULL((SELECT CD_NM FROM CD WHERE CD = #{TABL_SCD}), '반영"'), '되었습니다.')
+                                 ELSE NULL END
+           , CHG_CTNT_ABR = CASE WHEN SEQNC_NM != #{SEQNC_NM} AND USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'N' 
+                                      THEN CONCAT(SEQNC_NM, ' -> ', #{SEQNC_NM}, ' 삭제')
+                                 WHEN SEQNC_NM != #{SEQNC_NM} AND USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'Y'
+                                      THEN CONCAT(SEQNC_NM, ' -> ', #{SEQNC_NM}, ' 삭제취소')
+                                 WHEN SEQNC_NM != #{SEQNC_NM} AND USE_YN = IFNULL(#{USE_YN}, USE_YN) 
+                                      THEN CONCAT(SEQNC_NM, ' -> ', #{SEQNC_NM})
+                                 WHEN SEQNC_NM = #{SEQNC_NM} AND USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'N'
+                                      THEN CONCAT(SEQNC_NM, ' 삭제')
+                                 WHEN SEQNC_NM = #{SEQNC_NM} AND USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'Y'
+                                      THEN CONCAT(SEQNC_NM, ' 삭제취소')
+                                 WHEN SEQNC_NM = #{SEQNC_NM} AND USE_YN = IFNULL(#{USE_YN}, USE_YN) AND TABL_SCD != #{TABL_SCD}
+                                      THEN CONCAT(SEQNC_NM, ' 변경')
+                                 ELSE NULL END
+           , SEQNC_NM   = IFNULL(#{SEQNC_NM}, SEQNC_NM)
+           , SEQNC_DESC = #{SEQNC_DESC}
+           , BGN_VAL    = IFNULL(#{BGN_VAL}, BGN_VAL)
+           , END_VAL    = IFNULL(#{END_VAL}, END_VAL)
+           , INC_VAL    = IFNULL(#{INC_VAL}, INC_VAL)
+           , USE_YN     = IFNULL(#{USE_YN}, USE_YN)
+           , TABL_SCD    = IFNULL(#{TABL_SCD}, TABL_SCD)
+           , TRT_USR_UID = #{SESSION_USR_UID} 
+           , TRT_DT      = CURRENT_TIMESTAMP
+           , ENTITY_NM   = IFNULL(#{ENTITY_NM}, ENTITY_NM)
+           , COLMN_NM    = IFNULL(#{COLMN_NM}, COLMN_NM)
+           , LAST_UPD_DT  =   CURRENT_TIMESTAMP 
+           , LAST_UPD_USR_UID =#{SESSION_USR_UID}
+    </insert>
+    
+    <!--  시퀀스 상세 조회. -->
+    <select id="selectSequenceDetail"  parameterType="paramMap" resultType="resultMap">
+
+        SELECT /* mapper.erd.sequence.selectSubjectDetail */
+               PROJECT_ID 
+             , SEQNC_ID 
+             , SEQNC_NM 
+             , SEQNC_DESC 
+             , BGN_VAL 
+             , END_VAL 
+             , INC_VAL 
+             , USE_YN 
+             , TABL_SCD        
+             , (SELECT CD_NM
+                 FROM CD
+                WHERE CD_GRP = 'TABL_SCD'
+                  AND CD     = SNC.TABL_SCD)  AS TABL_SCD_NM 
+             , TRT_USR_UID     
+             , TRT_DT          
+             , DATE_FORMAT(TRT_DT, '%Y-%m-%d %H:%i:%S') AS TRT_DT_FMT
+             , ENTITY_NM 
+             , COLMN_NM 
+          FROM SEQNC SNC
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}
+           AND VERSN      = #{SESSION_VERSN}
+           AND SEQNC_ID   = #{SEQNC_ID}
+    </select>
+
+
+    <!--  시퀀스 사용여부 수정 -->
+    <insert  id="updateSequenceUseYn"  parameterType="paramMap">
+        UPDATE /* mapper.erd.sequence.updateSequenceUseYn */   
+               SEQNC 
+           SET
+             LOG_ID       = #{LOG_ID}
+           , CHG_CTNT     = CASE WHEN USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'N'
+                                      THEN CONCAT('시퀀스 "', SEQNC_NM, '"가 삭제되었습니다.')
+                                 WHEN USE_YN != IFNULL(#{USE_YN}, USE_YN) AND #{USE_YN} = 'Y'
+                                      THEN CONCAT('시퀀스 "', SEQNC_NM, '"가 삭제취소되었습니다.')
+                                 ELSE NULL END
+             , USE_YN           = IFNULL(#{USE_YN}, USE_YN)
+             , LAST_UPD_DT      = CURRENT_TIMESTAMP 
+             , LAST_UPD_USR_UID = #{SESSION_USR_UID}
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}
+           AND VERSN      = #{SESSION_VERSN}
+           AND SEQNC_ID   = #{SEQNC_ID}
+    </insert>
+    
+    <!--  시퀀스 등록 -->
+    <delete  id="deleteSequenceScd"  parameterType="paramMap">
+        DELETE SS /* mapper.erd.sequence.deleteSequenceScd */
+          FROM SEQNC_SCD SS
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}
+           AND VERSN      = #{SESSION_VERSN}
+           AND SEQNC_ID   = #{SEQNC_ID}
+    </delete>
+    
+    <!--  시퀀스 상태 등록 수정 -->
+    <insert  id="insertSequenceScd"  parameterType="paramMap">
+        INSERT /* mapper.erd.sequence.insertSequenceScd */   
+          INTO SEQNC_SCD
+          (
+              PROJECT_ID  
+            , VERSN       
+            , TRT_USR_UID 
+            , TRT_DT      
+            , LOG_ID      
+            , CHG_CTNT    
+            , SEQNC_ID    
+            , SEQNC_SCD   
+          )
+          VALUES 
+          (
+             #{SESSION_PROJECT_ID}
+           , #{SESSION_VERSN}
+           , #{SESSION_USR_UID }
+           , CURRENT_TIMESTAMP
+           , #{LOG_ID}
+           , NULL
+           , #{SEQNC_ID}
+           , #{SEQNC_SCD}
+           ) 
+    </insert>
+    
+</mapper>

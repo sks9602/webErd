@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.dao.system.file">
+
+
+    <!--  새로운 첨부파일 일 경우 새 첨부파일 번호 채번 -->
+    <select id="selectFileIdNext" resultType="resultMap">
+        SELECT /* com.dao.system.file.selectFileIdNext */
+               UUID() AS FILE_UID
+    </select>
+    
+    <update id="insertCmnFile"  parameterType="paramMap">
+	    <![CDATA[
+	    INSERT /* com.dao.system.file.insertCmnFile */
+	      INTO CMN_FILE 
+	        (
+	              PROJECT_ID
+	            , FILE_UID   /* 파일 ID*/
+	            , FILE_CATEGORY  /* 연결 키값*/
+	            , SECTION_NM  /* 파일 섹션 명*/
+	            , FRST_INS_DT
+	            , FRST_INS_USR_UID
+	            , LAST_UPD_DT
+	            , LAST_UPD_USR_UID
+	         )
+	        SELECT 
+	              #{SESSION_PROJECT_ID}
+	            , #{FILE_UID}  /* 파일 ID*/
+	            , #{FILE_CATEGORY}  /* 연결 키값*/
+	            , #{SECTION_NM}     /* 파일 섹션 명*/
+	            , CURRENT_TIMESTAMP        /* FRST_INS_DT       */
+	            , #{SESSION_USR_UID }      /* FRST_INS_USR_UID  */
+	            , CURRENT_TIMESTAMP        /* LAST_UPD_DT       */
+	            , #{SESSION_USR_UID }      /* LAST_UPD_USR_UID  */
+	         WHERE NOT EXISTS (SELECT 'Y'
+	                             FROM CMN_FILE
+	                            WHERE PROJECT_ID = #{SESSION_PROJECT_ID}
+	                              AND FILE_UID   = #{FILE_UID} )
+	    ]]>
+    </update>
+    
+    <select id="selectFileSeq" resultType="resultMap">
+        SELECT /* com.dao.system.file.selectFileSeq */
+               NVL(MAX(SEQ), 0)+1
+          FROM CMN_FILE_DTL
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}
+           AND FILE_UID   = #{FILE_UID}
+    </select>
+    
+    <insert id="insertFileDtl"  parameterType="paramMap">
+        INSERT /* com.dao.system.file.insertFileDtl */
+          INTO CMN_FILE_DTL  (
+              PROJECT_ID
+            , FILE_UID   /* 파일 ID*/
+            , SEQ 
+            , FILE_PATH     /* 파일패스*/
+            , ORI_FILE_NM   /* 파일명(변환후)*/
+            , SAVED_FILE_NM /* 파일명(변환전)*/
+            , FILE_EXT  /* 확장자*/
+            , FILE_SIZE /* 파일크기*/
+            , DEL_YN    /* 삭제여부*/
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+        )
+        VALUES (  
+              #{SESSION_PROJECT_ID}
+            , #{FILE_UID}  /* 파일 ID*/
+            , #{SEQ}       /* 순번 */
+            , #{FILE_PATH}     /* 파일패스*/
+            , #{ORI_FILE_NM}   /* 파일명(변환후)*/
+            , #{SAVED_FILE_NM} /* 파일명(변환전)*/
+            , #{FILE_EXT}      /* 확장자*/
+            , #{FILE_SIZE}     /* 파일크기*/
+            , #{DEL_YN}        /* 삭제여부*/
+            , CURRENT_TIMESTAMP        /* FRST_INS_DT       */
+            , #{SESSION_USR_UID }      /* FRST_INS_USR_UID  */
+            , CURRENT_TIMESTAMP        /* LAST_UPD_DT       */
+            , #{SESSION_USR_UID }      /* LAST_UPD_USR_UID  */
+        )
+        ON DUPLICATE KEY UPDATE
+              DEL_YN   = #{DEL_YN} /* 삭제여부*/
+            , LAST_UPD_DT     = CURRENT_TIMESTAMP
+            , LAST_UPD_USR_UID= #{SESSION_USR_UID }
+    </insert>
+</mapper>

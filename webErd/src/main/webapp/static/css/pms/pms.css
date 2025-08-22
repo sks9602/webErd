@@ -1,0 +1,1016 @@
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    body {
+        overflow: hidden;
+        font-family: Arial, sans-serif;
+    }
+
+.pms-scheduler * {
+	/*
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    */
+}
+.pms-scheduler body {
+    margin: 0;
+    overflow: hidden;
+    font-family: 'Roboto', Arial, sans-serif;
+}
+.pms-scheduler .top-panel {
+    background: #f0f0f0;
+    padding: 5px 15px 5px 5px;
+    border-bottom: 1px solid #ccc;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+.pms-scheduler .project-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 12px;
+}
+.pms-scheduler .project-info-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.pms-scheduler .project-info #projectName {
+    color: #1e88e5;
+    font-weight: bold;
+}
+.pms-scheduler .project-info #projectPeriod {
+    color: #2e7d32;
+}
+.pms-scheduler .project-info #totalDays {
+    color: #d81b60;
+}
+.pms-scheduler .project-info #workingDays {
+    color: #fb8c00;
+}
+.pms-scheduler .project-info #progressDays {
+    color: #6d4c41;
+}
+.pms-scheduler .manage-project-btn,
+.pms-scheduler .submit-btn {
+    font-size: 12px;
+    padding: 1px 3px;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    background-color: #4CAF50;
+    color: #fff;
+    cursor: pointer;
+}
+.pms-scheduler .manage-project-btn:hover,
+.pms-scheduler .submit-btn:hover {
+    background-color: #45a049;
+}
+.pms-scheduler .manage-edit-btn {
+    font-size: 12px;
+    padding: 1px 3px;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    background-color: #ffAF50;
+    color: #fff;
+    cursor: pointer;
+}
+
+.pms-scheduler .manage-edit-btn:hover {
+    background-color: #ffa049;
+}
+.pms-scheduler .progress-container {
+    width: 150px;
+    position: relative;
+}
+.pms-scheduler .progress-bar {
+    width: 100%;
+    height: 20px;
+    background: #e0e0e0;
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+}
+.pms-scheduler .progress-fill {
+    height: 100%;
+    background: #4CAF50;
+    transition: width 0.3s;
+    position: relative;
+}
+.pms-scheduler .progress-text {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    text-align: center;
+    line-height: 20px;
+    font-size: 11px;
+    color: #000;/* #fff; */
+    text-shadow: 0 0 2px rgba(0,0,0,0.5);
+    z-index: 1;
+    pointer-events: none;
+}
+.pms-scheduler .stats-panel {
+    display: flex;
+    gap: 10px;
+    font-size: 12px;
+}
+.pms-scheduler .stat-box {
+    background: #fff;
+    padding: 2px 10px;
+    border-radius: 5px;
+    border: 1px solid #ddd;
+}
+.pms-scheduler .date-filter-container {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+}
+.pms-scheduler .date-filter-container input[type="date"] {
+    font-size: 12px;
+    border: 1px solid #ddd;
+    padding: 1px;
+    height: 21px;
+    width: 90px;
+    border-radius: 3px;
+}
+.pms-scheduler .date-filter-container button {
+    font-size: 12px;
+    padding: 3px 8px;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    background-color: #4CAF50;
+    color: #fff;
+    cursor: pointer;
+}
+.pms-scheduler .date-filter-container button:hover {
+    background-color: #45a049;
+}
+.pms-scheduler .pms-container {
+    display: flex;
+    height: calc(100vh - 80px);
+    width: 100vw;
+    gap: 0;
+}
+.pms-scheduler .left {
+    width: 866px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #ccc;
+}
+.pms-scheduler .left-header {
+    background-color: #e0e0e0;
+    height: 50px;
+    display: flex;
+    align-items: center;
+}
+.pms-scheduler .toggle-icon {
+    cursor: pointer;
+    margin-right: 5px;
+    display: inline-block;
+}
+
+.pms-scheduler .left-header .title-col,
+.pms-scheduler .left-header .diff-col,
+.pms-scheduler .left-header .developer-col,
+.pms-scheduler .left-header .status-col,
+.pms-scheduler .left-header .progress-col,
+.pms-scheduler .left-header .date-col,
+.pms-scheduler .left-header .todo-col,
+.pms-scheduler .left-header .sr-col,
+.pms-scheduler .left-header .note-col {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-right: 1px solid #ddd;
+}
+.pms-scheduler .left-header .title-col {
+    width: 180px;
+    text-align: left;
+    line-height: 1.2;
+    font-size: 12px;
+}
+.pms-scheduler .left-header .status-col { width: 80px; font-size: 12px; text-align: center; }
+.pms-scheduler .left-header .diff-col { width: 85px; font-size: 12px; text-align: center; }
+.pms-scheduler .left-header .developer-col { width: 80px; font-size: 12px; text-align: center; }
+.pms-scheduler .left-header .progress-col { width: 70px; font-size: 12px; text-align: center; }
+.pms-scheduler .left-header .date-col { width: 220px; font-size: 12px; align-items: center; }
+.pms-scheduler .left-header .todo-col { width: 30px; font-size: 12px; text-align: center; }
+.pms-scheduler .left-header .sr-col { width: 30px; font-size: 12px; text-align: center; }
+.pms-scheduler .left-header .note-col { width: 100px; font-size: 12px; border-right: none; text-align: center; }
+.pms-scheduler .sort-icon {
+    margin-left: 5px;
+    cursor: pointer;
+    font-size: 10px;
+    color: #666;
+}
+.pms-scheduler .sort-icon.active {
+    color: #000;
+}
+.pms-scheduler .title-col .combobox-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.pms-scheduler .title-col select,
+.pms-scheduler .status-col select,
+.pms-scheduler .developer-col select,
+.pms-scheduler .progress-col select,
+.pms-scheduler .date-col select {
+    font-size: 12px;
+    border: 1px solid #ddd;
+    padding: 1px;
+    height: 21px;
+    border-radius: 3px;
+}
+.pms-scheduler .date-col select {
+    width: 50px;
+    margin-left: 5px;
+}
+.pms-scheduler .date-col .filter-group,
+.pms-scheduler .diff-col .filter-group
+{
+    align-items: center;
+    gap: 5px;
+    text-align: center;
+}
+.pms-scheduler .date-col .date-input-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    border-right: 1px solid #ddd;
+}
+.pms-scheduler .date-col input[type="date"] {
+    font-size: 11px;
+    border: 1px solid #ddd;
+    padding: 1px;
+    height: 21px;
+    width: 78px;
+    border-radius: 3px;
+}
+.pms-scheduler .right {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.pms-scheduler .header {
+    height: 50px;
+    background-color: #f0f0f0;
+    border-bottom: 1px solid #ccc;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    text-align: center;
+    padding-right: 16px;
+}
+.pms-scheduler .right-header {
+    display: flex;
+    padding: 0;
+    overflow: hidden;
+}
+.pms-scheduler .title-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background-color: #f9f9f9;
+    padding-bottom: 15px;
+    box-sizing: border-box;
+}
+.pms-scheduler .data-area {
+    flex: 1;
+    overflow-y: scroll;
+    overflow-x: auto; /* 수평 스크롤 활성화 */
+    background-color: #fff;
+    position: relative;
+    width: 100%;
+    white-space: nowrap; /* 줄바꿈 방지 */
+}
+.pms-scheduler .pms-row {
+    display: flex;
+    flex-wrap: nowrap;
+    height: 40px;
+    border-bottom: 1px solid #eee;
+    min-width: fit-content;
+    width: 100%;
+    position: relative;
+    /* line-height: 40px; */
+    align-items: center;
+}
+.pms-scheduler .pms-row:nth-child(even) {
+    background-color: #ffffff;
+}
+.pms-scheduler .pms-row:nth-child(odd) {
+    background-color: #f5f5f5;
+}
+.pms-scheduler .title-col {
+    width: 180px;
+    padding: 0 5px;
+    /* border-right: 1px solid #ddd; */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.2;
+    font-size: 11px;
+    text-align: left;
+    cursor: pointer;
+}
+.rowspan-cell {
+	/* line-height: 40px; */
+}
+.pms-scheduler .title-col span.menu {
+    font-size: 13px;
+}
+.pms-scheduler .diff-col {
+    width: 80px;
+    justify-content: center;
+    border-right: 1px solid #ddd;
+}
+.pms-scheduler .status-col {
+    width: 80px;
+    justify-content: center;
+    border-right: 1px solid #ddd;
+}
+.pms-scheduler .developer-col {
+    width: 80px;
+    font-size: 11px;
+    justify-content: center;
+    border-right: 1px solid #ddd;
+}
+.pms-scheduler .diff-col {
+    width: 80px;
+    justify-content: center;
+    font-size: 11px;
+    border-right: 1px solid #ddd;
+    text-align: center;
+    line-height: 20px;
+}
+.pms-scheduler .progress-col {
+    width: 70px;
+    justify-content: center;
+    font-size: 11px;
+    border-right: 1px solid #ddd;
+    text-align: center;
+    line-height: 20px;
+}
+.pms-scheduler .progress-status {
+    color: #666;
+    text-align: center;
+    font-size: 10px;
+    line-height: 1.2;
+}
+.pms-scheduler .progress-status.text-error {
+    color : red;
+}
+
+.pms-scheduler .text-error {
+    color : red;
+}
+
+.pms-scheduler .progress-status.text-warn {
+    color : orange;
+}
+
+.pms-scheduler .progress-input {
+    width: 80%;
+    height: 20px;
+    font-size: 11px;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    text-align: right;
+}
+.pms-scheduler .date-col {
+    width: 230px;
+    justify-content: center;
+}
+.pms-scheduler .todo-col {
+    width: 30px;
+    justify-content: center;
+    text-align: center;
+    font-size: 12px;
+    border-right: 1px solid #ddd;
+    cursor: pointer;
+}
+.pms-scheduler .sr-col {
+    width: 30px;
+    justify-content: center;
+    text-align: center;
+    font-size: 12px;
+}
+.pms-scheduler .note-col {
+    width: 100px;
+    justify-content: center;
+    font-size: 12px;
+}
+.pms-scheduler .note-col textarea {
+    width: 100%;
+    height: 40px;
+    font-size: 11px;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    padding: 2px;
+    resize: none;
+    box-sizing: border-box;
+    margin-top: 5px;
+}
+.pms-scheduler .data-col {
+	width : 24px;
+    min-width: 24px;
+    height: 40px;
+    padding: 0 5px;
+    border-right: 1px solid #ddd;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+    flex-shrink: 0;
+}
+.pms-scheduler .data-week-col {
+    width : 8px;
+    min-width: 8px;
+    height: 40px;
+    border-right: 1px solid #ddd;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+    flex-shrink: 0;
+}
+.pms-scheduler .date-header-container {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.pms-scheduler .month-row {
+    display: flex;
+    height: 25px;
+    line-height: 25px;
+    background-color: #e0e0e0;
+    border-bottom: 1px solid #ccc;
+    min-width: fit-content;
+}
+.pms-scheduler .month-row:last-child {
+    padding-right: 26px;
+}
+.pms-scheduler .day-row {
+    display: flex;
+    height: 25px;
+    line-height: 25px;
+    background-color: #f0f0f0;
+    min-width: fit-content;
+}
+.pms-scheduler .day-row:last-child {
+    padding-right: 26px;
+}
+.pms-scheduler .month-cell {
+    text-align: center;
+    font-size: 13px;
+    border-right: 1px solid #ccc;
+    font-weight: bold;
+    padding: 0 5px;
+    flex-shrink: 0;
+}
+.pms-scheduler .day-cell {
+    min-width: 24px;
+    font-size: 12px;
+    text-align: center;
+    border-right: 1px solid #ddd;
+    padding: 0 5px;
+    flex-shrink: 0;
+    width: 24px;
+}
+.pms-scheduler .week-cell-header {
+    min-width: 8px;
+    font-size: 12px;
+    text-align: center;
+    border-right: 1px solid #ddd;
+    flex-shrink: 0;
+    width: 56px;
+}
+
+.pms-scheduler .week-cell {
+    min-width: 8px;
+    font-size: 12px;
+    text-align: center;
+    border-right: 1px solid #ddd;
+    padding: 0 5px;
+    flex-shrink: 0;
+    width: 8px;
+}
+.pms-scheduler .today-cell {
+    background-color: #e0f7fa;
+    color: #007bff;
+    font-weight: bold;
+}
+.pms-scheduler .header-scroll-container {
+    overflow-x: auto;
+    flex: 1;
+}
+.pms-scheduler .header-scroll-container::-webkit-scrollbar {
+    display: none;
+}
+.pms-scheduler .holiday {
+    background: #ffe0e0;
+    border-bottom: 1px solid #ddd;
+}
+.pms-scheduler .resizable-movable {
+    position: absolute;
+    top: 0;
+    height: 20px;
+    background: rgba(100, 149, 237, 0.3);
+    min-width: 12px;
+    cursor: move;
+    display: flex;
+    justify-content: space-between;
+}
+.pms-scheduler .plan-bar {
+    position: absolute; /* From pms.css: .resizable-movable */
+    top: 0;
+    height: 20px; /* Fixed height from pms.css */
+    background: rgba(100, 149, 237, 0.3); /* From pms.css: .plan-bar */
+    min-width: 12px; /* From pms.css */
+    cursor: move; /* From pms.css */
+    z-index: 2; /* Ensure plan-bar is above tooltip */
+}
+
+.pms-scheduler .actual-bar {
+    background: rgba(255, 165, 0, 0.3);
+    top: 20px;
+}
+.pms-scheduler .bar-warn {
+    background: rgba(255, 0, 0, 0.3);
+    top: 20px;
+}
+
+.pms-scheduler .custom-tooltip {
+    position: absolute;
+    top: 0; /* Align with the top of the plan-bar */
+    left: -10px; /* Position slightly to the left to appear "behind" */
+    z-index: 1; /* Lower z-index to place behind plan-bar */
+    display: inline-block; /* Allows width to adjust to content */
+    height: 20px; /* Fixed height as requested */
+    line-height: 20px; /* Center text vertically */
+    padding: 0 8px; /* Padding for better appearance */
+    background-color: rgba(0, 0, 0, 0.8); /* Dark background for tooltip */
+    color: white; /* Text color */
+    font-size: 12px; /* Adjust font size as needed */
+    white-space: nowrap; /* Prevent text wrapping to adjust width to content */
+    border-radius: 4px; /* Optional: rounded corners */
+    pointer-events: none; /* Prevent tooltip from interfering with plan-bar interactions */
+}
+
+.pms-scheduler .handle {
+    width: 2px; /* From pms.css */
+    background: #1976d2; /* From pms.css */
+    cursor: ew-resize; /* From pms.css */
+    transition: width 0.2s; /* From pms.css */
+    top: 0;
+    height: 100%; /* Ensure handle spans plan-bar height */
+}
+
+.pms-scheduler .handle:hover {
+    width: 4px;
+}
+.pms-scheduler .handle:first-child {
+    left: 0; /* Left handle */
+}
+
+.pms-scheduler .handle:last-child {
+    right: 0; /* Right handle */
+}
+.pms-scheduler .custom-tooltip {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    margin-left: 8px;
+    z-index: 1;
+    display: inline-block;
+    height: 20px;
+    line-height: 20px;
+    padding: 0 8px;
+    background-color: rgb(203 195 195 / 80%); /* Grey with transparency */
+    color: #000; /* Black text */
+    font-size: 12px;
+    white-space: nowrap;
+    border-radius: 4px;
+    pointer-events: none;
+}
+
+.pms-scheduler .custom-tooltip::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 100%;
+    transform: translateY(-50%);
+    border: 6px solid transparent;
+    border-right-color: rgb(203 195 195 / 80%); /* Match grey background */
+}
+.pms-scheduler input[type="text"],
+.pms-scheduler input[type="date"] {
+    /* font-size: 12px; */
+    border: 1px solid #ddd;
+    /* padding: 1px; */
+    height: 21px;
+    width: 110px;
+    box-sizing: border-box;
+    border-radius: 3px;
+}
+
+.pms-scheduler input[type="text"].pms-title {
+    width: 100%;
+}
+
+.pms-scheduler .status-col select,
+.pms-scheduler .diff-col select,
+.pms-scheduler .developer-col select,
+.pms-scheduler .progress-col select {
+    font-size: 11px;
+    border: 1px solid #ddd;
+    padding: 1px;
+    height: 21px;
+    width: 100%;
+    box-sizing: border-box;
+    background-color: #fff;
+    border-radius: 3px;
+}
+.pms-scheduler .date-row {
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #eee;
+    padding-right: 2px;
+}
+.pms-scheduler .date-row:last-child {
+    border-bottom: none;
+}
+.pms-scheduler .date-input-group {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+.pms-scheduler .date-label {
+    font-size: 11px;
+    color: #666;
+}
+.pms-scheduler .duration-label {
+    font-size: 11px;
+    color: #666;
+    text-align: right;
+    width: 20px;
+}
+.pms-scheduler .half-day-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 11px;
+    color: #666;
+}
+.pms-scheduler .half-day-checkbox input[type="checkbox"] {
+    width: 12px;
+    height: 12px;
+}
+.pms-scheduler .pms-rowspan-row {
+    display: flex;
+    height: 40px;
+    line-height: 20px;
+    font-size: 12px;
+    border-bottom: 1px solid #eee;
+}
+.pms-scheduler .pms-rowspan-row:nth-child(even) {
+    background-color: #ffffff;
+}
+.pms-scheduler .pms-rowspan-row:nth-child(odd) {
+    background-color: #f5f5f5;
+}
+.pms-scheduler .hidden-row {
+    display: none;
+}
+.pms-scheduler .pms-rowspan-cell {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 5px;
+    border-right: 1px solid #ddd;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
+}
+.pms-scheduler .pms-rowspan-cell.title-col { width: 180px; }
+.pms-scheduler .pms-rowspan-cell.status-col { width: 80px; }
+.pms-scheduler .pms-rowspan-cell.developer-col { width: 80px; }
+.pms-scheduler .pms-rowspan-cell.progress-col { width: 70px; }
+.pms-scheduler .pms-rowspan-cell.date-col { width: 250px; }
+.pms-scheduler .pms-rowspan-cell.todo-col { width: 30px; }
+.pms-scheduler .pms-rowspan-cell.sr-col { width: 30px; }
+.pms-scheduler .pms-rowspan-cell.note-col { width: 100px; padding: 0px; }
+.pms-scheduler .pms-rowspan-cell.title-col:hover {
+    background-color: #e0f7fa !important;
+    cursor: pointer;
+}
+.pms-scheduler .pms-rowspan-cell.title-col>span { color: #007bff; }
+.pms-scheduler .highlightable {
+    transition: background-color 0.3s ease;
+}
+.pms-scheduler .highlightable:hover {
+    background-color: #f0faf0;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+    /* cursor: pointer; */
+}
+.pms-scheduler .highlightable-depend {
+    transition: background-color 0.3s ease;
+    background-color: #f0faf0 !important;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+}
+.pms-scheduler .highlightable>.pms-rowspan-cell>input,
+.pms-scheduler .highlightable>.pms-rowspan-cell>.date-row>.date-input-group>input,
+.pms-scheduler .highlightable-depend>.pms-rowspan-cell>input,
+.pms-scheduler .highlightable-depend>.pms-rowspan-cell>.date-row>.date-input-group>input,
+.pms-scheduler .highlightable>.pms-rowspan-cell>select,
+.pms-scheduler .highlightable-depend>.pms-rowspan-cell>select,
+.pms-scheduler .highlightable>.pms-rowspan-cell>textarea,
+.pms-scheduler .highlightable-depend>.pms-rowspan-cell>textarea {
+    background-color: #fff !important;
+}
+.pms-scheduler .today-line {
+    position: absolute;
+    top: 0;
+    width: 2px;
+    height: 100%;
+    background-color: #ff0000;
+    z-index: 10;
+}
+.pms-scheduler .eventday-line {
+    position: absolute;
+    top: 0;
+    width: 2px;
+    height: 100%;
+    background-color: #0000ff;
+    z-index: 10;
+}
+.pms-scheduler form {
+    display: none;
+}
+/* Firefox 브라우저용 */
+[type="number"] {
+    opacity: 1;
+}
+/* 모든(Firefox 포함) 최신 브라우저에서 호환 */
+input::-webkit-inner-spin-button,
+input::-webkit-outer-spin-button {
+    opacity: 1;
+    margin: 0;
+}
+
+/* 모달 다이얼로그 스타일 */
+.modal-dialog {
+    max-width: none !important; /* Bootstrap의 max-width 제한 제거 */
+    width: 500px;
+}
+
+/* 모달 콘텐츠 스타일 */
+#ajax-popup-content {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* project.jsp 모달 콘텐츠 스타일 */
+#ajax-popup-content .modal-content {
+    width: 100%;
+    height: 100%;
+}
+
+#ajax-popup-content .modal-content.modal-alert {
+    width: 500px;
+    height: 100%;
+}
+/* developer.jsp의 테이블 스타일 (필요 시) */
+#ajax-popup-content .table {
+    width: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+}
+
+.pms-form-label {
+	margin-bottom: 0px;
+}
+
+.pms-scheduler .modal-dialog {
+    max-width: 800px; /* Adjust width as needed */
+    margin: 1.75rem auto; /* Horizontal centering */
+    display: flex;
+    justify-content: center; /* Ensure horizontal alignment */
+    align-items: center; /* Reinforce vertical centering */
+    min-height: calc(100% - 3.5rem); /* Match Bootstrap's vertical centering */
+}
+
+.pms-scheduler .modal-content {
+    width: 100%;
+    max-height: 80vh; /* Maximum height limit */
+    overflow-y: auto; /* Enable vertical scrolling */
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.pms-scheduler .modal-content {
+    width: 100%;
+    max-height: 80vh; /* 최대 높이 제한 */
+    overflow-y: auto; /* 세로 스크롤 활성화 */
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.pms-scheduler .modal-body {
+    /* padding: 1.5rem;  콘텐츠 패딩 조정 */
+}
+
+.pms-scheduler .menu-link {
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.pms-scheduler .menu-link:hover {
+  color: #007bff;
+}
+
+.pms-scheduler .dropdown-menu {
+  z-index: 1000;
+}
+
+
+#ajax-dialog .modal-dialog {
+    max-width: 90%; /* 또는 원하는 픽셀 값, 예: 1200px */
+    width: 90%;
+    margin: auto;
+}
+
+#ajax-dialog .modal-content {
+    max-height: 90vh; /* 화면 높이의 90%로 제한 */
+    overflow-y: auto; /* 내용이 많을 경우 스크롤 추가 */
+}
+
+.form-control[readonly] {
+  background-color: #e9ecef; /* 부드러운 회색 배경 */
+  border-color: #ced4da; /* 기본 테두리 색상 유지 */
+  opacity: 1; /* Bootstrap의 disabled 스타일과 구분 */
+  cursor: not-allowed; /* 입력 불가 커서 */
+}
+
+        .drop-zone {
+            width: 300px;
+            height: 200px;
+            border: 2px dashed #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        .drop-zone.dragover {
+            border-color: #2196F3;
+            background-color: #e3f2fd;
+        }
+        .preview-container {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .preview-item {
+            position: relative;
+            display: inline-block;
+        }
+        .preview-image {
+            max-width: 100px;
+            max-height: 100px;
+            object-fit: cover;
+        }
+        .delete-button {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: red;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+        .error-message {
+            color: red;
+            margin-top: 10px;
+        }
+        
+        
+        .summary-div {
+            position: fixed;
+            top: 35px;
+            width : 605px;
+            background: linear-gradient(145deg, #ffffff, #e6ecef);
+            padding: 0;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: box-shadow 0.3s ease;
+            z-index : 1000;
+        }
+        .summary-div:hover {
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+        }
+        .header-row, .summary-row, .detail-row {
+            display: flex;
+            align-items: center;
+            height: 30px;
+            border-bottom: 1px solid #e0e4e8;
+            box-sizing: border-box;
+        }
+        .header-row {
+            background-color: #f0f4f8;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        .summary-row {
+            background-color: #ffffff;
+        }
+        .detail-row:hover {
+            background-color: #f8fafc;
+        }
+        .detail-row:last-child {
+            border-bottom: 1px solid #e0e4e8;
+        }
+        .cell {
+            flex: 1;
+            padding-left: 20px;
+            padding-right: 2px;
+            line-height: 30px;
+            text-align: left;
+            border-right: 1px solid #e0e4e8;
+            color: #2c3e50;
+            font-size: 11px;
+            box-sizing: border-box;
+        }
+        .cell:last-child {
+            border-right: none;
+        }
+        .cell.numeric {
+            padding-left: 0px;
+            text-align: right;
+        }
+        .cell.total {
+            position: relative;
+            padding-left: 20px;
+        }
+        .cell.total::before {
+            content: '';
+            display: inline-block;
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 6px solid #34495e;
+            position: absolute;
+            top: 50%;
+            left: 8px;
+            transform: translateY(-50%) rotate(0deg);
+            transition: transform 0.3s ease;
+        }
+        .cell.total.expanded::before {
+            transform: translateY(-50%) rotate(180deg);
+        }
+        .details {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .details.show {
+            display: block;
+            opacity: 1;
+        }
+        
+        *:disabled {
+		    background-color: #eee !important;
+		    color: #4b4847 !important;
+		    opacity: 1;
+		}

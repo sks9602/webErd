@@ -1,0 +1,2488 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="mapper.erd.project">
+
+    <!--  데이터베이스 목록 조회. -->
+    <select id="selectDbaseList"  parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.erd.project.selectDbaseList */    
+               DBASE
+          FROM DBASE
+     </select>
+    
+        
+    <select id="selectProjectSuffix"  parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.erd.project.selectProjectSuffix */   
+               MAX(REPLACE(REPLACE(REPLACE(REPLACE(PJT.PROJECT_NM, #{PROJECT_NM}, ''),'(', ''), ')', ''), ' ','')) AS SUFFIX
+             , COUNT(*) AS CNT
+          FROM USR_PROJECT USR
+             , PROJECT     PJT
+         WHERE 1 = 1
+           AND USR.USR_UID      = #{SESSION_USR_UID}
+           AND USR.PROJECT_ID   = PJT.PROJECT_ID
+           AND ( PJT.PROJECT_NM = #{PROJECT_NM}
+                 OR PJT.PROJECT_NM LIKE CONCAT(#{PROJECT_NM}, '(%)')) 
+     </select>
+     
+    <!--  프로젝트 등록 -->
+    <insert  id="saveProject"  parameterType="paramMap">
+        INSERT /* mapper.erd.project.saveProject */   
+          INTO PROJECT (
+             PROJECT_ID      
+           , VERSN
+           , DBASE
+           , COMPANY_ID
+           , PROJECT_NM
+           , START_DT
+           , END_DT
+           , ENTITY_WORD_YN      
+           , ENTITY_CAPITALIZE   
+           , COLMN_WORD_YN       
+           , COLMN_CAPITALIZE    
+           , PK_POSITION         
+           , PK_PREFIX_NM_FMT    
+           , PK_SUFFIX_NM_FMT    
+           , INDEX_POSITION      
+           , INDEX_PREFIX_NM_FMT 
+           , INDEX_SUFFIX_NM_FMT 
+           , TABLE_SPACE_NM      
+           , INDEX_SPACE_NM      
+           , ENTITY_DISPLAY_DAYCNT
+           , COLMN_DISPLAY_DAYCNT
+           , CRT_USR_UID         
+           , SUBJECT_ID
+           
+           , PROJECT_SHARE_ID
+           , DEFAULT_YN
+           
+           , FRST_INS_DT     
+           , FRST_INS_USR_UID
+           , LAST_UPD_DT     
+           , LAST_UPD_USR_UID
+        ) VALUES (
+             #{PROJECT_ID} 
+           , IFNULL(#{VERSN}, 1)
+           , #{DBASE}
+           , IFNULL(#{SSN_COMPANY_ID}, 'DEFAULT')
+           , CONCAT(#{PROJECT_NM}, #{SUFFIX})
+           , STR_TO_DATE(#{START_DT}, '%Y-%m-%d %H:%i:%S')
+           , STR_TO_DATE(#{END_DT}, '%Y-%m-%d %H:%i:%S')
+
+           , #{ENTITY_WORD_YN      }
+           , #{ENTITY_CAPITALIZE   }
+           , #{COLMN_WORD_YN       }
+           , #{COLMN_CAPITALIZE    }
+           , #{PK_POSITION         }
+           , #{PK_PREFIX_NM_FMT    }
+           , #{PK_SUFFIX_NM_FMT    }
+           , #{INDEX_POSITION      }
+           , #{INDEX_PREFIX_NM_FMT }
+           , #{INDEX_SUFFIX_NM_FMT }
+           , #{TABLE_SPACE_NM      }
+           , #{INDEX_SPACE_NM      }
+           , #{ENTITY_DISPLAY_DAYCNT}
+           , #{COLMN_DISPLAY_DAYCNT }
+           , #{SESSION_USR_UID        }
+           , #{SUBJECT_ID          }
+           
+           , #{PROJECT_SHARE_ID          }
+           , #{DEFAULT_YN          }
+ 
+           , CURRENT_TIMESTAMP     
+           , #{SESSION_USR_UID}
+           , CURRENT_TIMESTAMP   
+           , #{SESSION_USR_UID}
+        )
+        ON DUPLICATE KEY UPDATE
+             DBASE = #{DBASE}
+           , COMPANY_ID =  IFNULL(#{SSN_COMPANY_ID}, 'DEFAULT')
+           , PROJECT_NM = #{PROJECT_NM}
+           , START_DT   = STR_TO_DATE(#{START_DT}, '%Y-%m-%d %H:%i:%S')
+           , END_DT     = STR_TO_DATE(#{END_DT}, '%Y-%m-%d %H:%i:%S')
+           
+           , ENTITY_WORD_YN      = #{ENTITY_WORD_YN      }  
+           , ENTITY_CAPITALIZE   = #{ENTITY_CAPITALIZE   }  
+           , COLMN_WORD_YN       = #{COLMN_WORD_YN       }  
+           , COLMN_CAPITALIZE    = #{COLMN_CAPITALIZE    }  
+           , PK_POSITION         = #{PK_POSITION         }  
+           , PK_PREFIX_NM_FMT    = #{PK_PREFIX_NM_FMT    }  
+           , PK_SUFFIX_NM_FMT    = #{PK_SUFFIX_NM_FMT    }  
+           , INDEX_POSITION      = #{INDEX_POSITION      }  
+           , INDEX_PREFIX_NM_FMT = #{INDEX_PREFIX_NM_FMT }  
+           , INDEX_SUFFIX_NM_FMT = #{INDEX_SUFFIX_NM_FMT }  
+           , TABLE_SPACE_NM      = #{TABLE_SPACE_NM      }  
+           , INDEX_SPACE_NM      = #{INDEX_SPACE_NM      }  
+           
+           , ENTITY_DISPLAY_DAYCNT = #{ENTITY_DISPLAY_DAYCNT}
+           , COLMN_DISPLAY_DAYCNT  = #{COLMN_DISPLAY_DAYCNT }
+           , CRT_USR_UID         = #{SESSION_USR_UID        } 
+           , DEFAULT_YN          = IFNULL(#{DEFAULT_YN          }, 'N') 
+           
+           , PROJECT_SHARE_ID    = CASE WHEN PROJECT_SHARE_ID = '' OR PROJECT_SHARE_ID IS NULL THEN #{PROJECT_SHARE_ID          } ELSE PROJECT_SHARE_ID END
+           
+           , LAST_UPD_DT  =   CURRENT_TIMESTAMP 
+           , LAST_UPD_USR_UID =#{SESSION_USR_UID}
+    </insert>     
+     
+    <update  id="updateUserProject"  parameterType="paramMap">
+        UPDATE /* mapper.erd.project.updateUserProject */   
+               USR 
+           SET
+               PROJECT_ID  = #{PROJECT_ID} 
+         WHERE USR_UID = #{SESSION_USR_UID}
+    
+    </update>
+    
+    
+    <insert  id="saveUserProject"  parameterType="paramMap">
+        INSERT /* mapper.erd.project.saveUserProject */ 
+          INTO USR_PROJECT (
+             USR_UID
+           , PROJECT_ID      
+           , AUTH_CD
+           , BASE_YN
+           , APPR_SCD
+           , APLY_DT
+           , TRT_USR_UID
+           , TRT_DT
+           , ENTITY_DISPLAY_DAYCNT
+           , COLMN_DISPLAY_DAYCNT
+           
+           , FRST_INS_DT     
+           , FRST_INS_USR_UID
+           , LAST_UPD_DT     
+           , LAST_UPD_USR_UID
+        ) VALUES (
+             #{USR_UID} 
+           , #{PROJECT_ID} 
+           , #{AUTH_CD} 
+           , #{BASE_YN}
+           , #{APPR_SCD}
+           , CURRENT_TIMESTAMP
+           , CASE WHEN APPR_SCD = 'APPROVAL' THEN #{SESSION_USR_UID} ELSE NULL END
+           , CASE WHEN APPR_SCD = 'APPROVAL' THEN CURRENT_TIMESTAMP ELSE NULL END
+           
+           , #{ENTITY_DISPLAY_DAYCNT}
+           , #{COLMN_DISPLAY_DAYCNT }
+           
+           , CURRENT_TIMESTAMP     
+           , #{SESSION_USR_UID}
+           , CURRENT_TIMESTAMP   
+           , #{SESSION_USR_UID}
+        )
+        ON DUPLICATE KEY UPDATE
+             AUTH_CD = #{AUTH_CD}
+           , BASE_YN =  #{BASE_YN}
+           , APPR_SCD = #{APPR_SCD}
+           , TRT_USR_UID     = CASE WHEN APPR_SCD = 'APPROVAL' THEN #{SESSION_USR_UID} ELSE NULL END
+           , TRT_DT          = CASE WHEN APPR_SCD = 'APPROVAL' THEN CURRENT_TIMESTAMP ELSE NULL END
+           
+           , ENTITY_DISPLAY_DAYCNT = #{ENTITY_DISPLAY_DAYCNT}
+           , COLMN_DISPLAY_DAYCNT  = #{COLMN_DISPLAY_DAYCNT }
+           , LAST_UPD_DT     = CURRENT_TIMESTAMP 
+           , LAST_UPD_USR_UID =#{SESSION_USR_UID}
+    </insert>
+    
+    <!--  프로젝트 목록 조회. -->
+    <select id="selectProjectList"  parameterType="paramMap" resultType="resultMap">
+      SELECT /* mapper.erd.project.selectProjectList */
+             DISTINCT PJT.PROJECT_ID      
+           , PJT.VERSN
+           , PJT.PROJECT_SHARE_ID
+           , PJT.DBASE
+           , PJT.COMPANY_ID
+           , PJT.PROJECT_NM
+           , DATE_FORMAT(PJT.START_DT, '%Y-%m-%d') AS START_DT
+           , CASE WHEN PJT.END_DT IS NULL THEN NULL
+                  ELSE DATE_FORMAT(PJT.END_DT, '%Y-%m-%d') END AS END_DT
+           , PJT.ENTITY_WORD_YN      
+           , PJT.ENTITY_CAPITALIZE   
+           , PJT.COLMN_WORD_YN       
+           , PJT.COLMN_CAPITALIZE    
+           , PJT.PK_POSITION         
+           , PJT.PK_PREFIX_NM_FMT    
+           , PJT.PK_SUFFIX_NM_FMT    
+           , PJT.INDEX_POSITION      
+           , PJT.INDEX_PREFIX_NM_FMT 
+           , PJT.INDEX_SUFFIX_NM_FMT 
+           , PJT.TABLE_SPACE_NM      
+           , PJT.INDEX_SPACE_NM      
+           , PJT.CRT_USR_UID         
+           
+           , U_PJT.APPR_SCD
+           , (SELECT CD_NM
+                FROM CD
+               WHERE CD_GRP = 'APPR_SCD'
+                 AND CD = U_PJT.APPR_SCD) AS APPR_SCD_NM
+           , U_PJT.AUTH_CD
+           , (SELECT CD_NM 
+                FROM CD
+               WHERE CD_GRP = 'AUTH_CD'
+                 AND CD     = U_PJT.AUTH_CD) AS AUTH_CD_NM
+        FROM PROJECT     PJT
+             LEFT OUTER JOIN USR_PROJECT U_PJT
+                  ON PJT.PROJECT_ID = U_PJT.PROJECT_ID
+       WHERE ( U_PJT.USR_UID = #{SESSION_USR_UID}
+               OR PJT.CRT_USR_UID = #{SESSION_USR_UID} )
+       ORDER BY PJT.START_DT DESC, PJT.PROJECT_NM
+     </select>
+     
+    <!--  프로젝트 상세 조회. -->
+    <select id="selectProjectDetail"  parameterType="paramMap" resultType="resultMap">
+      SELECT /* mapper.erd.project.selectProjectDetail */
+             CASE WHEN #{VERSN} IS NOT NULL AND #{VERSN} != '' THEN NULL
+                  ELSE PJT.PROJECT_ID END AS PROJECT_ID
+           , CASE WHEN #{VERSN} IS NOT NULL AND #{VERSN} != '' THEN NULL
+                  ELSE PJT.VERSN END AS VERSN
+           , CASE WHEN #{VERSN} IS NOT NULL AND #{VERSN} != '' THEN NULL
+                  ELSE PJT.PROJECT_SHARE_ID END AS PROJECT_SHARE_ID
+           , PJT.DBASE
+           , PJT.COMPANY_ID
+           , CASE WHEN #{VERSN} IS NOT NULL AND #{VERSN} != '' THEN NULL
+                  ELSE PJT.PROJECT_NM END AS PROJECT_NM
+           , CASE WHEN #{VERSN} IS NOT NULL AND #{VERSN} != '' THEN NULL
+                  ELSE DATE_FORMAT(PJT.START_DT, '%Y%m%d') END AS START_DT
+           , CASE WHEN #{VERSN} IS NOT NULL AND #{VERSN} != '' THEN NULL
+                  ELSE DATE_FORMAT(PJT.END_DT, '%Y%m%d') END AS END_DT
+           , PJT.ENTITY_WORD_YN      
+           , PJT.ENTITY_CAPITALIZE   
+           , PJT.COLMN_WORD_YN       
+           , PJT.COLMN_CAPITALIZE    
+           , PJT.PK_POSITION         
+           , PJT.PK_PREFIX_NM_FMT    
+           , PJT.PK_SUFFIX_NM_FMT    
+           , PJT.INDEX_POSITION      
+           , PJT.INDEX_PREFIX_NM_FMT 
+           , PJT.INDEX_SUFFIX_NM_FMT 
+           , PJT.TABLE_SPACE_NM      
+           , PJT.INDEX_SPACE_NM      
+           , CASE WHEN PJT.START_DT IS NULL THEN 'N' ELSE 'Y' END AS PROJECT_SETTING_YN
+           , IFNULL(PJT.BUY_UID, 'Free') AS BUY_UID
+           
+           , IFNULL(IFNULL(USR_PJT.ENTITY_DISPLAY_DAYCNT, PJT.ENTITY_DISPLAY_DAYCNT), 7) AS ENTITY_DISPLAY_DAYCNT
+           , IFNULL(IFNULL(USR_PJT.COLMN_DISPLAY_DAYCNT,  PJT.COLMN_DISPLAY_DAYCNT), 7) AS COLMN_DISPLAY_DAYCNT
+           , PJT.CRT_USR_UID         
+
+           , SUBJ.SUBJECT_ID
+           , SUBJ.SUBJECT_NM
+           , SUBJ.WIDTH
+           , SUBJ.HEIGHT
+           , USR_PJT.AUTH_CD
+           
+        FROM PROJECT     PJT
+             LEFT OUTER JOIN USR_PROJECT USR_PJT
+                          ON PJT.PROJECT_ID     = USR_PJT.PROJECT_ID
+                         AND #{SESSION_USR_UID} = USR_PJT.USR_UID
+           , SUBJECT     SUBJ
+       WHERE PJT.PROJECT_ID = #{PROJECT_ID}
+         AND PJT.PROJECT_ID = SUBJ.PROJECT_ID
+         AND IFNULL(PJT.VERSN, SUBJ.VERSN)      = SUBJ.VERSN
+         AND IFNULL(PJT.SUBJECT_ID, SUBJ.SUBJECT_ID) = SUBJ.SUBJECT_ID
+        ORDER BY CASE WHEN PJT.VERSN = SUBJ.VERSN THEN 1 ELSE 2 END, SUBJ.FRST_INS_DT 
+        LIMIT 1
+     </select>
+
+    <!--  프로젝트 상세 조회. -->
+    <select id="selectProjectDetailBySession"  parameterType="paramMap" resultType="resultMap">
+      SELECT /* mapper.erd.project.selectProjectDetailBySession */
+             PJT.PROJECT_ID      
+           , PJT.VERSN
+           , PJT.DBASE
+           , PJT.COMPANY_ID
+           , PJT.PROJECT_NM
+           , DATE_FORMAT(PJT.START_DT, '%Y%m%d') AS START_DT
+           , DATE_FORMAT(PJT.END_DT, '%Y%m%d') AS END_DT
+           , PJT.ENTITY_WORD_YN
+           , PJT.COLMN_WORD_YN
+           , PJT.ENTITY_WORD_YN  
+           , PJT.ENTITY_CAPITALIZE   
+           , PJT.COLMN_WORD_YN   
+           , PJT.COLMN_CAPITALIZE    
+           , PJT.ENTITY_DISPLAY_DAYCNT   
+           , PJT.COLMN_DISPLAY_DAYCNT    
+           , PJT.PK_POSITION     
+           , PJT.PK_PREFIX_NM_FMT    
+           , PJT.PK_SUFFIX_NM_FMT    
+           , PJT.INDEX_POSITION  
+           , PJT.INDEX_PREFIX_NM_FMT     
+           , PJT.INDEX_SUFFIX_NM_FMT     
+           , PJT.TABLE_SPACE_NM  
+           , PJT.INDEX_SPACE_NM  
+           , PJT.SUBJECT_ID  
+           , CASE WHEN PJT.START_DT IS NULL THEN 'N' ELSE 'Y' END AS PROJECT_SETTING_YN
+           , IFNULL(PJT.BUY_UID, 'Free') AS BUY_UID
+        FROM PROJECT     PJT
+       WHERE PJT.PROJECT_ID = #{SESSION_PROJECT_ID}
+     </select>
+     
+    <!-- 프로젝트 업무영역 목록 조회. -->
+    <select id="selectProjectSubjecList"  parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.erd.project.selectProjectSubjecList */
+               SUBJ.SUBJECT_ID       
+             , SUBJ.SUBJECT_NM       
+             , SUBJ.WIDTH
+             , SUBJ.HEIGHT
+          FROM SUBJECT SUBJ
+         WHERE SUBJ.PROJECT_ID = #{PROJECT_ID}
+           AND SUBJ.VERSN      = (SELECT VERSN
+                                    FROM PROJECT
+                                   WHERE PROJECT_ID = #{PROJECT_ID} )
+     </select>
+
+    <!-- 프로젝트 업무영역 목록 조회. -->
+    <select id="selectProjectByShareId"  parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.erd.project.selectProjectByShareId */
+               PJT.PROJECT_SHARE_ID       
+             , PJT.PROJECT_ID   
+          FROM PROJECT PJT
+         WHERE PJT.PROJECT_SHARE_ID = #{PROJECT_SHARE_ID}
+     </select>
+     
+    <!--  프로젝트 공유신청 -->
+    <insert  id="applyProject"  parameterType="paramMap">
+        INSERT /* mapper.erd.project.applyProject */   
+          INTO USR_PROJECT (
+                  PROJECT_ID           
+                , USR_UID              
+                , AUTH_CD              
+                , APPR_SCD             
+                , APLY_DT              
+                , TRT_USR_UID          
+                , TRT_DT               
+                , FRST_INS_DT          
+                , FRST_INS_USR_UID     
+                , LAST_UPD_DT          
+                , LAST_UPD_USR_UID     
+        ) VALUES (
+             #{PROJECT_ID} 
+           , #{SESSION_USR_UID} 
+           , 'VIEWER'       -- 조회
+           , 'APPR_SCD_APY' -- 신청중 
+           , CURRENT_TIMESTAMP
+           , #{SESSION_USR_UID}
+           , CURRENT_TIMESTAMP
+ 
+           , CURRENT_TIMESTAMP     
+           , #{SESSION_USR_UID}
+           , CURRENT_TIMESTAMP   
+           , #{SESSION_USR_UID}
+        )
+        ON DUPLICATE KEY UPDATE
+             APPR_SCD   =  CASE WHEN APPR_SCD = 'APPR_SCD_APP' THEN 'APPR_SCD_APP' 
+                                ELSE 'APPR_SCD_APY' END
+           , APLY_DT    =  CASE WHEN APPR_SCD = 'APPR_SCD_APP' THEN APLY_DT
+                                ELSE CURRENT_TIMESTAMP END 
+           , USR_UID    = #{SESSION_USR_UID}
+           , TRT_USR_UID = #{SESSION_USR_UID}
+           , TRT_DT      = CURRENT_TIMESTAMP
+           
+           , LAST_UPD_DT  =   CURRENT_TIMESTAMP 
+           , LAST_UPD_USR_UID =#{SESSION_USR_UID}
+    </insert> 
+
+    <!--  프로젝트 참여자 목록 조회. -->
+    <select id="selectUserList"  parameterType="paramMap" resultType="resultMap">
+      SELECT /* mapper.erd.project.selectUserList */
+             U_PJT.PROJECT_ID      
+           , USR.USR_UID   
+           , USR.COMPANY_ID
+           , USR.DEPT_NM
+           , USR.USR_NM
+           , USR.LOGIN_ID
+           
+           , U_PJT.AUTH_CD
+           , (SELECT CD_NM FROM CD WHERE CD = U_PJT.AUTH_CD ) AS AUTH_CD_NM
+           , U_PJT.APPR_SCD
+           , (SELECT CD_NM FROM CD WHERE CD = U_PJT.APPR_SCD) AS APPR_SCD_NM
+
+           ,  DATE_FORMAT(U_PJT.APLY_DT, '%Y-%m-%d %H:%i:%S') AS APLY_DT
+           , CASE WHEN DATE_FORMAT(U_PJT.APLY_DT, '%Y-%m-%d') = DATE_FORMAT(CURRENT_TIMESTAMP, '%Y-%m-%d') THEN DATE_FORMAT(U_PJT.APLY_DT, '%H:%i:%S')
+                  ELSE DATE_FORMAT(U_PJT.APLY_DT, '%Y-%m-%d') END AS APLY_DT_FMT
+
+        FROM USR         USR
+           , USR_PROJECT U_PJT
+       WHERE U_PJT.PROJECT_ID = #{SESSION_PROJECT_ID}
+         AND U_PJT.USR_UID = USR.USR_UID
+         <if test="USR_NMS != null ">
+             <foreach collection="USR_NMS" item="ITEM" open="AND (" close=")" separator=" OR ">
+              UPPER(USR.USR_NM) LIKE  CONCAT('%', REPLACE(#{ITEM},' ',''), '%')
+             </foreach>
+         </if>         
+         <if test="LOGIN_IDS != null ">
+             <foreach collection="LOGIN_IDS" item="ITEM" open="AND (" close=")" separator=" OR ">
+              UPPER(USR.LOGIN_ID) LIKE  CONCAT('%', REPLACE(#{ITEM},' ',''), '%')
+             </foreach>
+         </if>
+         <if test='AUTH_CD != null and !"".equals(AUTH_CD) '>
+             AND U_PJT.AUTH_CD = #{AUTH_CD}
+         </if>
+         <if test='APPR_SCD != null and !"".equals(APPR_SCD) '>
+             AND U_PJT.APPR_SCD = #{APPR_SCD}
+         </if>
+       ORDER BY CASE WHEN U_PJT.APPR_SCD = 'APPR_SCD_APY' THEN 1 ELSE 2 END, USR.USR_NM
+     </select>
+
+    <!--  프로젝트 공유신청 -->
+    <insert  id="saveUserStatus"  parameterType="paramMap">
+        INSERT /* mapper.erd.project.saveUserStatus */ 
+          INTO USR_PROJECT (
+                  PROJECT_ID           
+                , USR_UID              
+                , AUTH_CD              
+                , APPR_SCD             
+                
+                , APLY_DT              
+                , TRT_USR_UID          
+                , TRT_DT               
+                
+                , BASE_YN 
+                , ENTITY_DISPLAY_DAYCNT
+                , COLMN_DISPLAY_DAYCNT 
+                , SUBJECT_ID 
+                
+                , FRST_INS_DT          
+                , FRST_INS_USR_UID     
+                , LAST_UPD_DT          
+                , LAST_UPD_USR_UID     
+                
+        ) VALUES (
+             #{SESSION_PROJECT_ID} 
+           , #{USR_UID}       
+           , #{AUTH_CD}       -- 조회
+           , #{APPR_SCD} -- 신청중 
+           
+           , CURRENT_TIMESTAMP
+           , #{SESSION_USR_UID}
+           , CURRENT_TIMESTAMP
+ 
+           , 'N'
+           , (SELECT ENTITY_DISPLAY_DAYCNT FROM PROJECT WHERE PROJECT_ID = #{SESSION_PROJECT_ID})
+           , (SELECT COLMN_DISPLAY_DAYCNT  FROM PROJECT WHERE PROJECT_ID = #{SESSION_PROJECT_ID})
+           , (SELECT SUBJECT_ID            FROM PROJECT WHERE PROJECT_ID = #{SESSION_PROJECT_ID})
+           , CURRENT_TIMESTAMP     
+           , #{SESSION_USR_UID}
+           , CURRENT_TIMESTAMP   
+           , #{SESSION_USR_UID}
+        )
+        ON DUPLICATE KEY UPDATE
+             AUTH_CD    = #{AUTH_CD}
+           , APPR_SCD   = #{APPR_SCD}
+           , APLY_DT    = CURRENT_TIMESTAMP
+           , TRT_USR_UID = #{SESSION_USR_UID}
+           , TRT_DT      = CURRENT_TIMESTAMP
+           
+           , LAST_UPD_DT  =   CURRENT_TIMESTAMP 
+           , LAST_UPD_USR_UID =#{SESSION_USR_UID}
+    </insert>
+    
+    <!--  프로젝트 참여자 목록 조회. -->
+    <select id="selectUserUidByLoginId"  parameterType="paramMap" resultType="resultMap">
+      SELECT /* mapper.erd.project.selectUserUidByLoginId */
+             USR.USR_UID  
+        FROM USR         USR
+       WHERE LOGIN_ID = #{LOGIN_ID}
+    </select>
+
+    <!--  프로젝트 참여자 목록 조회. -->
+    <select id="selectCountOfAuth"  parameterType="paramMap" resultType="resultMap">
+      SELECT /* mapper.erd.project.selectCountOfAuth*/
+             COUNT(CASE WHEN AUTH_CD    = 'MANAGER' THEN 1 ELSE NULL END) AS MANAGER_CNT
+           , COUNT(CASE WHEN AUTH_CD    = 'MODELER' THEN 1 ELSE NULL END) AS MODELER_CNT
+        FROM USR_PROJECT         USR_PJT
+       WHERE PROJECT_ID = #{SESSION_PROJECT_ID}
+         AND APPR_SCD   = 'APPR_SCD_APP'
+    </select>
+    
+    <!--  프로젝트 공유신청 -->
+    <insert  id="projectChgLog"  parameterType="paramMap">
+        INSERT /* mapper.erd.project.projectChgLog */
+          INTO PROJECT_CHG_LOG
+            (
+                PROJECT_ID          
+              , TRT_USR_UID         
+              , TRT_DT              
+              , LOG_ID              
+              , TGT_OBJT_CD         
+              , ENTITY_ID           
+              , COLMN_ID            
+              , CHG_CTNT            
+              , CHG_DDL
+              , CHG_CTNT_ABR
+              , FRST_INS_USR_UID    
+              , FRST_INS_DT         
+            )
+          SELECT 
+                 PROJECT_ID
+               , IFNULL(#{SESSION_USR_UID}, 'NOT-KNOWN')
+               , CURRENT_TIMESTAMP
+               , concat(LOG_ID, '_', CEIL(RAND()*1000000000), '_', CEIL(RAND()*10000000) )
+               , 'ENTITY'
+               , ENTITY_ID
+               , NULL       AS COLMN_ID
+               , CHG_CTNT
+               , CHG_DDL
+               , CHG_CTNT_ABR
+               , #{SESSION_USR_UID}
+               , CURRENT_TIMESTAMP
+            FROM ENTITY
+           WHERE PROJECT_ID = #{SESSION_PROJECT_ID} 
+             AND LOG_ID = #{LOG_ID}
+             AND CHG_CTNT IS NOT NULL
+           UNION ALL
+          SELECT 
+                 PROJECT_ID
+               , IFNULL(#{SESSION_USR_UID}, 'NOT-KNOWN')
+               , CURRENT_TIMESTAMP
+               , concat(LOG_ID, '_', CEIL(RAND()*1000000000), '_', CEIL(RAND()*10000000) )
+               , 'ENTITY'
+               , ENTITY_ID
+               , NULL       AS COLMN_ID
+               , CHG_CTNT
+               , NULL
+               , NULL
+               , #{SESSION_USR_UID}
+               , CURRENT_TIMESTAMP
+            FROM ENTITY_SCD
+           WHERE PROJECT_ID = #{SESSION_PROJECT_ID} 
+             AND LOG_ID     = #{LOG_ID}
+             AND CHG_CTNT IS NOT NULL
+           UNION ALL
+          SELECT 
+                 PROJECT_ID
+               , IFNULL(#{SESSION_USR_UID}, 'NOT-KNOWN')
+               , CURRENT_TIMESTAMP
+               , concat(LOG_ID, '_', CEIL(RAND()*1000000000), '_', CEIL(RAND()*10000000) )
+               , 'INDEX'
+               , ENTITY_ID
+               , NULL
+               , CHG_CTNT
+               , CHG_DDL
+               , CHG_CTNT_ABR
+               , #{SESSION_USR_UID}
+               , CURRENT_TIMESTAMP
+            FROM INDX
+           WHERE PROJECT_ID = #{SESSION_PROJECT_ID} 
+             AND LOG_ID = #{LOG_ID}
+             AND CHG_CTNT IS NOT NULL
+           UNION ALL
+          SELECT 
+                 INDX_SCD.PROJECT_ID
+               , IFNULL(#{SESSION_USR_UID}, 'NOT-KNOWN')
+               , CURRENT_TIMESTAMP
+               , concat(INDX_SCD.LOG_ID, '_', CEIL(RAND()*1000000000), '_', CEIL(RAND()*10000000) )
+               , 'INDEX'
+               , INDX.ENTITY_ID
+               , NULL       AS COLMN_ID
+               , INDX_SCD.CHG_CTNT
+               , NULL
+               , NULL
+               , 'GUEST'
+               , CURRENT_TIMESTAMP
+            FROM INDX_SCD INDX_SCD
+               , INDX     INDX
+           WHERE INDX_SCD.PROJECT_ID  =  INDX.PROJECT_ID
+             AND INDX_SCD.VERSN      =  INDX.VERSN
+             AND INDX_SCD.INDX_ID      =  INDX.INDX_ID
+             AND INDX_SCD.PROJECT_ID = #{SESSION_PROJECT_ID} 
+             AND INDX_SCD.LOG_ID     = #{LOG_ID}
+             AND INDX_SCD.CHG_CTNT IS NOT NULL
+           UNION ALL
+          SELECT 
+                 PROJECT_ID
+               , IFNULL(#{SESSION_USR_UID}, 'NOT-KNOWN')
+               , CURRENT_TIMESTAMP
+               , concat(LOG_ID, '_', CEIL(RAND()*1000000000), '_', CEIL(RAND()*10000000) )
+               , 'COLUMN'
+               , ENTITY_ID
+               , COLMN_ID
+               , CHG_CTNT
+               , CHG_DDL
+               , CHG_CTNT_ABR
+               , #{SESSION_USR_UID}
+               , CURRENT_TIMESTAMP
+            FROM COLMN
+           WHERE PROJECT_ID = #{SESSION_PROJECT_ID} 
+             AND LOG_ID = #{LOG_ID}
+             AND CHG_CTNT IS NOT NULL
+           UNION ALL
+          SELECT 
+                 PROJECT_ID
+               , IFNULL(#{SESSION_USR_UID}, 'NOT-KNOWN')
+               , CURRENT_TIMESTAMP
+               , concat(LOG_ID, '_', CEIL(RAND()*1000000000), '_', CEIL(RAND()*10000000) )
+               , 'COLUMN'
+               , ENTITY_ID
+               , COLMN_ID
+               , CHG_CTNT
+               , NULL
+               , NULL
+               , #{SESSION_USR_UID}
+               , CURRENT_TIMESTAMP
+            FROM COLMN_SCD
+           WHERE PROJECT_ID = #{SESSION_PROJECT_ID} 
+             AND LOG_ID     = #{LOG_ID}
+             AND CHG_CTNT IS NOT NULL
+           UNION ALL
+          SELECT 
+                 PROJECT_ID
+               , IFNULL(#{SESSION_USR_UID}, 'NOT-KNOWN')
+               , CURRENT_TIMESTAMP
+               , concat(LOG_ID, '_', CEIL(RAND()*1000000000), '_', CEIL(RAND()*10000000) )
+               , 'SEQUENCE'
+               , SEQNC_ID
+               , NULL
+               , CHG_CTNT
+               , CHG_DDL
+               , CHG_CTNT_ABR
+               , #{SESSION_USR_UID}
+               , CURRENT_TIMESTAMP
+            FROM SEQNC
+           WHERE PROJECT_ID = #{SESSION_PROJECT_ID} 
+             AND LOG_ID = #{LOG_ID}
+             AND CHG_CTNT IS NOT NULL
+           UNION ALL
+          SELECT 
+                 PROJECT_ID
+               , IFNULL(#{SESSION_USR_UID}, 'NOT-KNOWN')
+               , CURRENT_TIMESTAMP
+               , concat(LOG_ID, '_', CEIL(RAND()*1000000000), '_', CEIL(RAND()*10000000) )
+               , 'WORD'
+               , NULL
+               , NULL
+               , CHG_CTNT
+               , CHG_DDL
+               , CHG_CTNT_ABR
+               , #{SESSION_USR_UID}
+               , CURRENT_TIMESTAMP
+            FROM WORD
+           WHERE PROJECT_ID = #{SESSION_PROJECT_ID} 
+             AND LOG_ID = #{LOG_ID}
+             AND CHG_CTNT IS NOT NULL
+    </insert>
+
+    <!-- 프로젝트 업무영역 목록 조회. -->
+    <select id="selectProjectChgLogList"  parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.erd.project.selectProjectChgLogList */
+                LOG.TRT_DT              
+              , DATE_FORMAT(LOG.TRT_DT, '%Y-%m-%d %H:%i:%S') AS TRT_DT_FMT
+              , LOG.LOG_ID              
+              , CASE WHEN LOG.TGT_OBJT_CD = 'ENTITY' THEN '테이블'
+                     WHEN LOG.TGT_OBJT_CD = 'COLUMN' THEN '컬럼'      
+                     WHEN LOG.TGT_OBJT_CD = 'SEQUENCE' THEN '시퀀스'
+                     WHEN LOG.TGT_OBJT_CD IS NULL THEN '단어'
+                     ELSE NULL END AS TGT_OBJT_CD_NM
+              , LOG.TGT_OBJT_CD
+              , LOG.ENTITY_ID           
+              , LOG.COLMN_ID            
+              , COL.COLMN_NM
+              , COL.ATTR_NM
+              , LOG.CHG_CTNT            
+          FROM PROJECT_CHG_LOG LOG
+               LEFT OUTER JOIN COLMN COL
+                     ON LOG.PROJECT_ID = COL.PROJECT_ID
+                    AND LOG.ENTITY_ID  = COL.ENTITY_ID
+                    AND LOG.COLMN_ID   = COL.COLMN_ID
+         WHERE LOG.PROJECT_ID = #{SESSION_PROJECT_ID}
+         <if test='ENTITY_ID != null and !"".equals(ENTITY_ID) '>
+             AND LOG.ENTITY_ID = #{ENTITY_ID}
+         </if>
+         ORDER BY LOG.TRT_DT  DESC, COL.SEQ, COL.COLMN_NM
+     </select>
+
+
+    <!-- 프로젝트 업무영역 목록 조회. -->
+    <select id="selectProjectChgAllLogList"  parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.erd.project.selectProjectChgAllLogList */
+                LOG.TRT_DT              
+              , DATE_FORMAT(LOG.TRT_DT, '%Y-%m-%d %H:%i:%S') AS TRT_DT_FMT
+              , LOG.LOG_ID              
+              , CASE WHEN LOG.TGT_OBJT_CD = 'ENTITY' THEN '테이블'
+                     WHEN LOG.TGT_OBJT_CD = 'COLUMN' THEN '컬럼'      
+                     WHEN LOG.TGT_OBJT_CD = 'SEQUENCE' THEN '시퀀스'
+                     WHEN LOG.TGT_OBJT_CD IS NULL THEN '단어'
+                     ELSE NULL END AS TGT_OBJT_CD_NM
+              , LOG.TGT_OBJT_CD
+              , LOG.ENTITY_ID           
+              , ETT.ENTITY_NM             
+              , ETT.TABL_NM           
+              , LOG.COLMN_ID            
+              , COL.COLMN_NM
+              , COL.ATTR_NM
+              , LOG.CHG_DDL  
+              , LOG.CHG_CTNT  
+              , LOG.CHG_CTNT_ABR          
+          FROM PROJECT_CHG_LOG LOG
+               INNER JOIN ENTITY   ETT
+                       ON LOG.PROJECT_ID = ETT.PROJECT_ID
+                      AND LOG.ENTITY_ID  = ETT.ENTITY_ID
+                      AND ETT.VERSN      = 1
+               LEFT OUTER JOIN COLMN COL
+                     ON LOG.PROJECT_ID = COL.PROJECT_ID
+                    AND LOG.ENTITY_ID  = COL.ENTITY_ID
+                    AND LOG.COLMN_ID   = COL.COLMN_ID
+                    AND COL.VERSN      = 1
+         WHERE LOG.PROJECT_ID = #{SESSION_PROJECT_ID}
+           <choose>
+                <when test='DEFAULT_LOAD!=null and "Y".equals(DEFAULT_LOAD)'>
+                    AND LOG.TRT_DT BETWEEN STR_TO_DATE(DATE_FORMAT(DATE_ADD(NOW(), INTERVAL -7 DAY), '%Y%m%d'), '%Y%m%d') AND NOW()
+                </when>
+                <otherwise>
+                    AND LOG.TRT_DT BETWEEN STR_TO_DATE(#{START_YMD}, '%Y%m%d') AND STR_TO_DATE(CONCAT(#{END_YMD},'235959'), '%Y%m%d%H%i%S')
+                </otherwise>
+           </choose>
+           
+               <if test="ENTITY_NM != null ">
+                   AND (
+                           (<choose>
+                                <when test='"Y".equals(EXACT_YN)'>
+                                    <foreach collection="ENTITY_NM" item="ITEM" open="UPPER(ETT.ENTITY_NM) IN (" close=")" separator=",">
+                                     UPPER(REPLACE(#{ITEM},' ',''))
+                                    </foreach>
+                                </when>
+                                <otherwise>                    
+                                    <foreach collection="ENTITY_NM" item="ITEM" open="( " close=")" separator=" OR ">
+                                      ETT.ENTITY_NM LIKE CONCAT('%', UPPER(REPLACE(#{ITEM},' ','')), '%')
+                                    </foreach>
+                                </otherwise>
+                           </choose>)
+                           OR
+                           (<choose>
+                                <when test='"Y".equals(EXACT_YN)'>
+                                    <foreach collection="ENTITY_NM" item="ITEM" open="UPPER(ETT.TABL_NM) IN (" close=")" separator=",">
+                                     UPPER(REPLACE(#{ITEM},' ',''))
+                                    </foreach>
+                                </when>
+                                <otherwise>                    
+                                    <foreach collection="ENTITY_NM" item="ITEM" open=" ( " close=")" separator=" OR ">
+                                      ETT.TABL_NM LIKE CONCAT('%', UPPER(REPLACE(#{ITEM},' ','')), '%')
+                                    </foreach>
+                                </otherwise>
+                           </choose>)
+                    <if test="COLUMN_NM == null or COLUMN_NM=='' ">
+                      )
+                    </if>
+               </if>
+               <if test="COLUMN_NM != null ">
+                   <if test="ENTITY_NM == null or ENTITY_NM==''">
+                      AND
+                   </if>
+                   <if test="ENTITY_NM != null">
+                      OR
+                   </if>
+                     EXISTS ( SELECT 'Y' 
+                                 FROM COLMN COL
+                                WHERE PROJECT_ID = ETT.PROJECT_ID
+                                  AND ENTITY_ID  = ETT.ENTITY_ID
+                                  AND VERSN      = ETT.VERSN
+                            AND (<choose>
+                                <when test='"Y".equals(EXACT_YN)'>
+                                    <foreach collection="COLUMN_NM" item="ITEM" open="UPPER(COL.COLMN_NM) IN (" close=")" separator=",">
+                                     UPPER(REPLACE(#{ITEM},' ',''))
+                                    </foreach>
+                                </when>
+                                <otherwise>                    
+                                    <foreach collection="COLUMN_NM" item="ITEM" open="( " close=")" separator=" OR ">
+                                      COL.COLMN_NM LIKE CONCAT('%', UPPER(REPLACE(#{ITEM},' ','')), '%')
+                                    </foreach>
+                                </otherwise>
+                           </choose>)
+                           OR
+                           (<choose>
+                                <when test='"Y".equals(EXACT_YN)'>
+                                    <foreach collection="COLUMN_NM" item="ITEM" open="UPPER(COL.ATTR_NM) IN (" close=")" separator=",">
+                                     UPPER(REPLACE(#{ITEM},' ',''))
+                                    </foreach>
+                                </when>
+                                <otherwise>                    
+                                    <foreach collection="COLUMN_NM" item="ITEM" open=" ( " close=")" separator=" OR ">
+                                      COL.ATTR_NM LIKE CONCAT('%', UPPER(REPLACE(#{ITEM},' ','')), '%')
+                                    </foreach>
+                                </otherwise>
+                           </choose>)
+                           )
+                   <if test="ENTITY_NM != null">
+                      )
+                   </if>
+                </if> 
+
+
+         ORDER BY LOG.TRT_DT  DESC, ETT.ENTITY_NM, COL.SEQ, COL.COLMN_NM 
+     </select>
+     
+     
+     <!-- 프로젝트 코드조회. -->
+     <select id="selectProjectCdList"  parameterType="paramMap" resultType="resultMap">
+     SELECT /* mapper.erd.project.selectProjectCdList */
+            PJT_CD.PROJECT_ID
+          , PJT_CD.CD_GRP
+          , PJT_CD.CD
+          , CD.CD_NM
+       FROM PROJECT_CD PJT_CD
+          , CD         CD
+      WHERE PJT_CD.PROJECT_ID = #{SESSION_PROJECT_ID}
+        AND PJT_CD.CD_GRP     = #{CD_GRP}
+        AND PJT_CD.CD_GRP     = CD.CD_GRP
+        AND PJT_CD.CD         = CD.CD
+      ORDER BY CD.ORD_TRN, PJT_CD.CD
+     </select>
+     
+     <!-- 프로젝트 코드조회. -->
+     <select id="selectProjectVersionList"  parameterType="paramMap" resultType="resultMap">
+     SELECT /* mapper.erd.project.selectProjectVersionList */
+            VERSN.PROJECT_ID
+          , VERSN.VERSN
+          , VERSN.VERSN_NM
+          , CASE WHEN PJT.VERSN IS NOT NULL THEN 'Y'
+                 ELSE 'N' END AS NOW_VERSN
+          , DATE_FORMAT(VERSN.FRST_INS_DT, '%Y-%m-%d %H:%i:%S') AS FRST_INS_DT_FMT
+       FROM VERSN VERSN
+            LEFT OUTER JOIN PROJECT PJT
+                    ON VERSN.PROJECT_ID = PJT.PROJECT_ID
+                   AND VERSN.VERSN      = PJT.VERSN
+      WHERE VERSN.PROJECT_ID = #{SESSION_PROJECT_ID}
+        AND VERSN.VERSN > 0
+      ORDER BY VERSN.VERSN
+     </select>
+
+    <!--  프로젝트 스니핏 목록 조회. -->
+    <select id="selectProjectSnippetList"  parameterType="paramMap" resultType="resultMap">
+      SELECT /* mapper.erd.project.selectProjectSnippetList */
+              US.USR_UID
+            , US.SNIPPET_UID
+            , US.SNIPPET_CD         
+            , CASE WHEN US.SNIPPET_CD = 'SELECT' THEN '조회(SELECT)'
+                   ELSE '등록/수정/삭제(CUD)' END AS SNIPPET_CD_NM
+            , US.SNIPPET_NM         
+            , US.SNIPPET            
+            , US.USE_YN             
+            , CASE WHEN US.USE_YN  = 'N' THEN '미사용' ELSE '사용' END AS  USE_YN_NM
+            , US.SNIPPET          
+        FROM USR_SNIPPET     US
+       WHERE US.PROJECT_ID IN ( #{SESSION_PROJECT_ID}, (SELECT DBASE FROM PROJECT WHERE PROJECT_ID = #{SESSION_PROJECT_ID} ))
+         AND US.USR_UID    IN ( #{SESSION_USR_UID}, '*')
+         <if test='SNIPPET_CD!=null and !"".equals(SNIPPET_CD)'>
+             AND US.SNIPPET_CD  = #{SNIPPET_CD}
+             AND IFNULL(US.USE_YN, 'Y') = 'Y'
+         </if>
+         <if test='EDITABLE!=null and !"".equals(EDITABLE)'>
+             AND US.USR_UID != '*'
+         </if>
+       ORDER BY CASE WHEN US.USR_UID = '*' THEN 100 ELSE 1 END, US.SNIPPET_CD, US.SNIPPET_NM
+     </select>
+     
+    <!--  프로젝트 스니핏 상세. -->
+    <select id="selectProjectSnippetDetail"  parameterType="paramMap" resultType="resultMap">
+      SELECT /* mapper.erd.project.selectProjectSnippetDetail */
+              US.SNIPPET_UID
+            , US.SNIPPET_CD         
+            , CASE WHEN US.SNIPPET_CD = 'SELECT' THEN '조회(SELECT)'
+                   WHEN US.SNIPPET_CD = 'WHERE' THEN 'WHERE절 조건'
+                   ELSE '등록/수정/삭제(CUD)' END AS SNIPPET_CD_NM
+            , US.SNIPPET_NM         
+            , US.SNIPPET            
+            , US.USE_YN             
+            , US.SNIPPET
+        FROM USR_SNIPPET     US
+       WHERE US.PROJECT_ID = #{SESSION_PROJECT_ID}
+         AND US.USR_UID    = #{SESSION_USR_UID}
+         AND US.SNIPPET_UID = #{SNIPPET_UID}
+       ORDER BY US.SNIPPET_NM
+     </select>
+     
+         <!--  프로젝트 공유신청 -->
+    <insert  id="insertProjectSnippeInfo"  parameterType="paramMap">
+        INSERT /* mapper.erd.project.insertProjectSnippeInfo */
+          INTO USR_SNIPPET
+            (
+               PROJECT_ID      
+             , USR_UID         
+             , SNIPPET_UID     
+             , SNIPPET_CD      
+             , SNIPPET_NM      
+             , SNIPPET         
+             , USE_YN          
+             , FRST_INS_DT     
+             , FRST_INS_USR_UID
+             , LAST_UPD_DT     
+             , LAST_UPD_USR_UID
+            )
+           VALUES (
+               #{SESSION_PROJECT_ID}   
+             , #{SESSION_USR_UID}      
+             , #{SNIPPET_UID}
+             , #{SNIPPET_CD}     
+             , #{SNIPPET_NM}      
+             , #{SNIPPET}        
+             , #{USE_YN}         
+             , CURRENT_TIMESTAMP     
+             , #{SESSION_USR_UID}
+             , CURRENT_TIMESTAMP     
+             , #{SESSION_USR_UID}
+           
+           )
+           ON DUPLICATE KEY UPDATE
+              SNIPPET_CD       = #{SNIPPET_CD}
+            , SNIPPET_NM       = #{SNIPPET_NM}
+            , SNIPPET          = #{SNIPPET}
+            , USE_YN           = #{USE_YN}
+            , LAST_UPD_DT      = CURRENT_TIMESTAMP
+            , LAST_UPD_USR_UID = #{SESSION_USR_UID}
+    </insert>
+    
+    <!--  구매 상품 이력 조회 -->
+    <select id="selectProjectBuyList"  parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.erd.project.selectProjectBuyList */
+               'Free' AS BUY_CD
+             , 'Free(무료)' AS BUY_NM
+          UNION ALL
+         SELECT 
+                UB.BUY_UID AS BUY_CD
+              , CONCAT(DATE_FORMAT(STR_TO_DATE(MIN(BUY_START_DT), '%Y%m%d'), '%Y-%m-%d')
+                      , '~'
+                      ,DATE_FORMAT(STR_TO_DATE(MIN(BUY_END_DT), '%Y%m%d'), '%Y-%m-%d')) AS BUY_NM
+              
+           FROM USR_BUY      UB
+              , USR_BUY_HIST UBH
+                LEFT OUTER JOIN USR_BUY_ADD UBA
+                            ON UBH.USR_UID = UBA.USR_UID
+                           AND UBH.BUY_UID = UBA.BUY_UID
+                           AND UBH.HIST_SEQ = UBA.HIST_SEQ
+          WHERE UB.USR_UID    = UBH.USR_UID
+            AND UB.BUY_UID    = UBH.BUY_UID
+            AND UB.USR_UID    = #{SESSION_USR_UID}
+          GROUP BY UB.USR_UID, UB.BUY_UID
+    </select>
+
+    <!-- 프로젝트 count조회 -->
+    <select id="selectProjectCount"  parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.erd.project.selectProjectCount */
+               #{SESSION_USR_UID} AS SESSION_USR_UID
+             , IFNULL((SELECT
+                           COUNT(*) 
+                      FROM PROJECT PJT
+                     WHERE PJT.CRT_USR_UID = #{SESSION_USR_UID}
+                     GROUP BY PJT.CRT_USR_UID ), 0) AS PROJECT_CNT
+    </select>
+        
+    <!--  프로젝트 기간 정보 -->
+    <select id="selectProjectBuyDetail"  parameterType="paramMap" resultType="resultMap">
+    SELECT /* mapper.erd.project.selectProjectBuyDetail */
+           SUB.PROJECT_ID
+         , SUB.ENTITY_CNT
+         , SUB.USER_CNT
+         , SUB.BUY_ENTITY_CNT
+         , SUB.BUY_USR_CNT
+         , SUB.BUY_START_DT
+         , SUB.BUY_END_DT
+         , SUB.VIEW_END_DT
+         , SUB.NOW_AVAIL_COUNT
+         , CASE WHEN DATE_FORMAT(CURRENT_TIMESTAMP, '%Y%m%d') 
+                     BETWEEN SUB.BUY_START_DT AND SUB.BUY_END_DT THEN 'Y'
+                ELSE 'N' END AS EDITABLE_YN
+         , CASE WHEN DATE_FORMAT(CURRENT_TIMESTAMP, '%Y%m%d') 
+                     BETWEEN SUB.BUY_START_DT AND SUB.VIEW_END_DT THEN 'Y'
+                ELSE 'N' END AS VIEWABLE_YN
+	  FROM (
+	        SELECT
+	                UP.PROJECT_ID
+		          , (SELECT COUNT(*) 
+		               FROM ENTITY 
+		              WHERE PROJECT_ID = UP.PROJECT_ID
+		                AND VERSN      = #{SESSION_VERSN}
+		                AND IFNULL(USE_YN, 'Y') = 'Y'     ) AS ENTITY_CNT
+		          , (SELECT COUNT(*) 
+		               FROM USR_PROJECT 
+		              WHERE PROJECT_ID = UP.PROJECT_ID
+		                AND APPR_SCD   = 'APPR_SCD_APP') AS USER_CNT
+		          , IFNULL(BUY.BUY_ENTITY_CNT, 9) AS BUY_ENTITY_CNT
+		          , IFNULL(BUY.BUY_USR_CNT, 2) AS BUY_USR_CNT
+		          , IFNULL(BUY.BUY_START_DT, DATE_FORMAT(CURRENT_TIMESTAMP, '%Y%m%d')) AS BUY_START_DT
+		          , IFNULL(BUY.BUY_END_DT, DATE_FORMAT(CURRENT_TIMESTAMP, '%Y%m%d')) AS BUY_END_DT
+		          , DATE_FORMAT(ADDDATE(IFNULL(BUY.BUY_END_DT, CURRENT_TIMESTAMP) ,INTERVAL 1 MONTH), '%Y%m%d') AS VIEW_END_DT
+		          , IFNULL(BUY.NOW_AVAIL_COUNT, 0) AS NOW_AVAIL_COUNT
+			  FROM USR_PROJECT UP 
+			       LEFT OUTER JOIN (SELECT 
+							               BUY.PROJECT_ID
+								         , SUM(IFNULL(BUYH.BASE_ENTITY_CNT, 9)) + SUM(IFNULL(BUYH.ADD_ENTITY_CNT, 0))+ SUM(IFNULL(BUY_ADD.ADD_ENTITY_CNT, 0)) AS BUY_ENTITY_CNT
+								         , SUM(IFNULL(BUYH.ADD_USR_CNT, 0)) + SUM(IFNULL(BUY_ADD.ADD_USR_CNT, 0)) AS BUY_USR_CNT
+								         , MIN(BUYH.BUY_START_DT) AS BUY_START_DT
+								         , MAX(BUYH.BUY_END_DT)   AS BUY_END_DT
+								         , COUNT(CASE WHEN DATE_FORMAT(CURRENT_TIMESTAMP, '%Y%m%d') 
+								                           BETWEEN BUYH.BUY_START_DT AND BUYH.BUY_END_DT THEN 1
+								                      ELSE NULL END) AS NOW_AVAIL_COUNT
+								      FROM USR_BUY      BUY
+								         , USR_BUY_HIST BUYH
+								           LEFT OUTER JOIN USR_BUY_ADD BUY_ADD
+								                       ON BUYH.USR_UID  = BUY_ADD.USR_UID
+                                                      AND BUYH.BUY_UID  = BUY_ADD.BUY_UID
+                                                      AND BUYH.HIST_SEQ = BUY_ADD.HIST_SEQ
+								     WHERE 1 = 1
+								       AND BUY.USR_UID    = BUYH.USR_UID
+                                       AND BUY.BUY_UID    = BUYH.BUY_UID
+                                       AND BUY.PROJECT_ID = #{SESSION_PROJECT_ID} 
+                                       AND BUY.USR_UID    = #{SESSION_USR_UID} 
+								     GROUP BY BUY.USR_UID, BUY.BUY_UID ) BUY
+						 ON UP.PROJECT_ID = BUY.PROJECT_ID
+			  WHERE UP.PROJECT_ID   = #{SESSION_PROJECT_ID} ) SUB
+     </select>
+
+     <!--  프로젝트 기간 정보 -->
+    <select id="selectNewVersn"  parameterType="paramMap" resultType="resultMap">
+    SELECT /* mapper.erd.project.selectNewVersn */
+           IFNULL(MAX(VERSN),0) + 1 AS VERSN
+      FROM VERSN
+     WHERE PROJECT_ID = #{SESSION_PROJECT_ID} 
+       AND VERSN >= 0
+    </select>
+
+    <!--  프로젝트 버전 저장 -->
+    <update  id="updateVersnNmInfo"  parameterType="paramMap">
+        UPDATE /* mapper.erd.project.updateVersnNmInfo */
+               VERSN
+           SET 
+               VERSN_NM         = #{VERSN_NM}
+             , LAST_UPD_DT      = CURRENT_TIMESTAMP
+             , LAST_UPD_USR_UID = #{SESSION_USR_UID}
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN}
+    </update>
+    
+    <!--  프로젝트 버전 저장 -->
+    <insert  id="insertVersnInfo"  parameterType="paramMap">
+        INSERT /* mapper.erd.project.insertVersnInfo */
+          INTO VERSN
+            (
+               PROJECT_ID      
+             , VERSN         
+             , VERSN_NM     
+             , FRST_INS_DT     
+             , FRST_INS_USR_UID
+             , LAST_UPD_DT     
+             , LAST_UPD_USR_UID
+            )
+           VALUES (
+               #{SESSION_PROJECT_ID}   
+             , #{VERSN}      
+             , #{VERSN_NM}
+             , CURRENT_TIMESTAMP     
+             , #{SESSION_USR_UID}
+             , CURRENT_TIMESTAMP     
+             , #{SESSION_USR_UID}
+           
+           )
+    </insert>
+    
+    <update  id="updateProjectVersn"  parameterType="paramMap">
+    UPDATE /* mapper.erd.project.updateProjectVersn */
+           PROJECT 
+       SET
+           VERSN            = #{VERSN}
+         , LAST_UPD_DT      = CURRENT_TIMESTAMP
+         , LAST_UPD_USR_UID = #{SESSION_USR_UID}
+     WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+       
+    </update>
+    
+    <insert id="copyObjectVersnDOMAIN" parameterType="paramMap">
+        INSERT  INTO DOMAIN (
+		      PROJECT_ID
+            , VERSN
+			, DOMAIN_ID
+			, UP_DOMAIN_ID
+			, TOP_DOMAIN_NM
+			, DOMAIN_NM
+			, DTYPE
+			, LEN1
+			, LEN2
+			, DATA_TYPE
+			, DEFAULT_VAL
+			, DOMAIN_DESC
+			, USE_YN
+			, ORD_TRN
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+			, ICON_CLS
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , DOMAIN_ID
+            , UP_DOMAIN_ID
+            , TOP_DOMAIN_NM
+            , DOMAIN_NM
+            , DTYPE
+            , LEN1
+            , LEN2
+            , DATA_TYPE
+            , DEFAULT_VAL
+            , DOMAIN_DESC
+            , USE_YN
+            , ORD_TRN
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+            , ICON_CLS
+          FROM DOMAIN A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM DOMAIN 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnENTITY" parameterType="paramMap">
+        INSERT  INTO ENTITY (
+	          PROJECT_ID
+	        , VERSN
+			, ENTITY_ID
+			, ENTITY_TCD
+			, ENTITY_NM
+			, PRE_ENTITY_NM
+			, TABL_NM
+			, TABL_SCD
+			, DML_TCD
+			, DML_DT
+			, DML_USR_UID
+			, TABL_DESC
+			, APLY_USR_UID
+			, APLY_DT
+			, USE_YN
+			, TRT_USR_UID
+			, TRT_DT
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+			, LOG_ID
+			, CHG_CTNT
+			, WIDTH
+			, HEIGHT
+			, VIEW_CLAUSE
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , ENTITY_ID
+            , ENTITY_TCD
+            , ENTITY_NM
+            , PRE_ENTITY_NM
+            , TABL_NM
+            , TABL_SCD
+            , DML_TCD
+            , DML_DT
+            , DML_USR_UID
+            , TABL_DESC
+            , APLY_USR_UID
+            , APLY_DT
+            , USE_YN
+            , TRT_USR_UID
+            , TRT_DT
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+            , LOG_ID
+            , CHG_CTNT
+            , WIDTH
+            , HEIGHT
+            , VIEW_CLAUSE
+          FROM ENTITY A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM ENTITY 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnENTITY_ALIAS_NM" parameterType="paramMap">
+        INSERT  INTO ENTITY_ALIAS_NM (
+              PROJECT_ID
+            , VERSN
+			, ENTITY_ID
+			, USR_UID
+			, ALIAS_NM
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , ENTITY_ID
+            , USR_UID
+            , ALIAS_NM
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+          FROM ENTITY_ALIAS_NM A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM ENTITY_ALIAS_NM 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnENTITY_ATTR" parameterType="paramMap">
+        INSERT  INTO ENTITY_ATTR (
+			  PROJECT_ID
+			, VERSN
+			, ENTITY_ID
+			, ATTR
+			, VAL
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , ENTITY_ID
+            , ATTR
+            , VAL
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+          FROM ENTITY_ATTR A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM ENTITY_ATTR 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnENTITY_FAVOR" parameterType="paramMap">
+        INSERT  INTO  ENTITY_FAVOR(
+              PROJECT_ID
+            , VERSN
+			, USR_UID
+			, ENTITY_ID
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , USR_UID
+            , ENTITY_ID
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+          FROM ENTITY_FAVOR A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM ENTITY_FAVOR 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnENTITY_INDEX" parameterType="paramMap">
+        INSERT  INTO ENTITY_INDEX (
+              PROJECT_ID
+            , VERSN
+            , ENTITY_ID
+            , INDEX_NM
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+			, ENTITY_ID
+			, INDEX_NM
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+          FROM ENTITY_INDEX A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM ENTITY_INDEX 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnENTITY_INDEX_COLUMN" parameterType="paramMap">
+        INSERT  INTO  ENTITY_INDEX_COLUMN(
+              PROJECT_ID
+            , VERSN
+            , ENTITY_ID
+            , INDEX_NM
+            , COLMN_ID
+            , ORD_MTH
+            , ORD_TRN
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+			, ENTITY_ID
+			, INDEX_NM
+			, COLMN_ID
+			, ORD_MTH
+			, ORD_TRN
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+          FROM ENTITY_INDEX_COLUMN A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM ENTITY_INDEX_COLUMN 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnENTITY_MEMO" parameterType="paramMap">
+        INSERT  INTO  ENTITY_MEMO(
+              PROJECT_ID
+            , VERSN
+            , ENTITY_ID
+            , MEMO_SEQ
+            , MEMO
+            , TRT_USR_UID
+            , TRT_DT
+            , USE_YN
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+			, ENTITY_ID
+			, MEMO_SEQ
+			, MEMO
+			, TRT_USR_UID
+			, TRT_DT
+            , USE_YN
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+          FROM ENTITY_MEMO A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM ENTITY_MEMO 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnENTITY_SCD" parameterType="paramMap">
+        INSERT  INTO ENTITY_SCD (
+              PROJECT_ID
+            , VERSN
+			, ENTITY_ID
+			, TABL_SCD
+			, TRT_DT
+			, TRT_USR_UID
+			, LOG_ID
+			, CHG_CTNT
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+			, ENTITY_ID
+			, TABL_SCD
+			, TRT_DT
+			, TRT_USR_UID
+			, LOG_ID
+			, CHG_CTNT
+          FROM ENTITY_SCD A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM ENTITY_SCD 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnCOLMN" parameterType="paramMap">
+        INSERT  INTO  COLMN(
+              PROJECT_ID
+            , VERSN
+            , ENTITY_ID
+            , COLMN_ID
+            , DOMAIN_ID
+            , COLMN_NM
+            , ATTR_NM
+            , DTYPE
+            , LEN1
+            , LEN2
+            , DATA_TYPE
+            , PRE_COLMN_NM
+            , PRE_DATA_TYPE
+            , DEFAULT_VAL
+            , DML_TCD
+            , DML_DT
+            , APLY_USR_UID
+            , APLY_DT
+            , TRT_USR_UID
+            , TRT_DT
+            , COLMN_SCD
+            , NOTNULL_YN
+            , SEQ
+            , PK_YN
+            , FK_ENTITY_ID
+            , FK_COLMN_ID
+            , FK_COLMN_NM
+            , COLMN_DESC
+            , USE_YN
+            , NUMB_MTH
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+            , COLOR
+            , LOG_ID
+            , CHG_CTNT
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+			, ENTITY_ID
+			, COLMN_ID
+			, DOMAIN_ID
+			, COLMN_NM
+			, ATTR_NM
+			, DTYPE
+			, LEN1
+			, LEN2
+			, DATA_TYPE
+			, PRE_COLMN_NM
+			, PRE_DATA_TYPE
+			, DEFAULT_VAL
+			, DML_TCD
+			, DML_DT
+			, APLY_USR_UID
+			, APLY_DT
+			, TRT_USR_UID
+			, TRT_DT
+			, COLMN_SCD
+			, NOTNULL_YN
+			, SEQ
+			, PK_YN
+			, FK_ENTITY_ID
+			, FK_COLMN_ID
+			, FK_COLMN_NM
+			, COLMN_DESC
+			, USE_YN
+			, NUMB_MTH
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+			, COLOR
+			, LOG_ID
+			, CHG_CTNT
+          FROM COLMN A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM COLMN 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnCOLMN_ATTR" parameterType="paramMap">
+        INSERT  INTO  COLMN_ATTR(
+              PROJECT_ID
+            , VERSN
+			, ENTITY_ID
+			, COLMN_ID
+			, ATTR
+			, VAL
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , ENTITY_ID
+            , COLMN_ID
+            , ATTR
+            , VAL
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+          FROM COLMN_ATTR A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM COLMN_ATTR 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnCOLMN_SCD" parameterType="paramMap">
+        INSERT  INTO  COLMN_SCD(
+              PROJECT_ID
+            , VERSN
+			, ENTITY_ID
+			, COLMN_ID
+			, COLMN_SCD
+			, TRT_DT
+			, TRT_USR_UID
+			, LOG_ID
+			, CHG_CTNT
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , ENTITY_ID
+            , COLMN_ID
+            , COLMN_SCD
+            , TRT_DT
+            , TRT_USR_UID
+            , LOG_ID
+            , CHG_CTNT
+          FROM COLMN_SCD A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM COLMN_SCD 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnCOMMON_COLMN" parameterType="paramMap">
+        INSERT  INTO  COMMON_COLMN(
+              PROJECT_ID
+            , VERSN
+			, COLMN_ID
+			, DOMAIN_ID
+			, COLMN_NM
+			, ATTR_NM
+			, USE_YN
+			, TRT_USR_UID
+			, TRT_DT
+			, seq
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , COLMN_ID
+            , DOMAIN_ID
+            , COLMN_NM
+            , ATTR_NM
+            , USE_YN
+            , TRT_USR_UID
+            , TRT_DT
+            , seq
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+          FROM COMMON_COLMN A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM COMMON_COLMN 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnINDX" parameterType="paramMap">
+        INSERT  INTO  INDX(
+              PROJECT_ID
+            , VERSN
+			, INDX_ID
+			, ENTITY_ID
+			, INDX_NM
+			, APLY_USR_UID
+			, APLY_DT
+			, TRT_USR_UID
+			, TRT_DT
+			, USE_YN
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+			, LOG_ID
+			, CHG_CTNT
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , INDX_ID
+            , ENTITY_ID
+            , INDX_NM
+            , APLY_USR_UID
+            , APLY_DT
+            , TRT_USR_UID
+            , TRT_DT
+            , USE_YN
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+            , LOG_ID
+            , CHG_CTNT
+          FROM INDX A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM INDX 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnINDX_COLMN" parameterType="paramMap">
+        INSERT  INTO  INDX_COLMN(
+              PROJECT_ID
+            , VERSN
+			, INDX_ID
+			, COLMN_ID
+			, SEQ
+			, SORT_BASE
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , INDX_ID
+            , COLMN_ID
+            , SEQ
+            , SORT_BASE
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+          FROM INDX_COLMN A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM INDX_COLMN 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnINDX_SCD" parameterType="paramMap">
+        INSERT  INTO  INDX_SCD(
+              PROJECT_ID
+            , VERSN
+			, INDX_SCD
+			, INDX_ID
+			, TRT_DT
+			, TRT_USR_UID
+			, LOG_ID
+			, CHG_CTNT
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , INDX_SCD
+            , INDX_ID
+            , TRT_DT
+            , TRT_USR_UID
+            , LOG_ID
+            , CHG_CTNT
+          FROM INDX_SCD A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM INDX_SCD 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnRELATION" parameterType="paramMap">
+        INSERT  INTO  RELATION(
+              PROJECT_ID
+            , VERSN
+            , RELATION_ID
+            , START_ENTITY_ID
+            , END_ENTITY_ID
+            , USE_YN
+            , RELATION_NM
+            , RELATION_TYPE
+            , LINE_COLOR
+            , NON_IDEN_YN
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+			, RELATION_ID
+			, START_ENTITY_ID
+			, END_ENTITY_ID
+			, USE_YN
+			, RELATION_NM
+			, RELATION_TYPE
+			, LINE_COLOR
+			, NON_IDEN_YN
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+          FROM RELATION A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM RELATION 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnRELATION_ATTR" parameterType="paramMap">
+        INSERT  INTO  RELATION_ATTR(
+              PROJECT_ID
+            , VERSN
+			, RELATION_ID
+			, ATTR
+			, VAL
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , RELATION_ID
+            , ATTR
+            , VAL
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+          FROM RELATION_ATTR A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM RELATION_ATTR 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnSEQNC" parameterType="paramMap">
+        INSERT  INTO  SEQNC(
+              PROJECT_ID
+            , VERSN
+			, SEQNC_ID
+			, SEQNC_NM
+			, SEQNC_DESC
+			, BGN_VAL
+			, END_VAL
+			, INC_VAL
+			, USE_YN
+			, TABL_SCD
+			, TRT_USR_UID
+			, TRT_DT
+			, ENTITY_NM
+			, COLMN_NM
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+			, LOG_ID
+			, CHG_CTNT
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , SEQNC_ID
+            , SEQNC_NM
+            , SEQNC_DESC
+            , BGN_VAL
+            , END_VAL
+            , INC_VAL
+            , USE_YN
+            , TABL_SCD
+            , TRT_USR_UID
+            , TRT_DT
+            , ENTITY_NM
+            , COLMN_NM
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+            , LOG_ID
+            , CHG_CTNT
+          FROM SEQNC A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM SEQNC 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnSEQNC_SCD" parameterType="paramMap">
+        INSERT  INTO  SEQNC_SCD(
+              PROJECT_ID
+            , VERSN
+			, TRT_USR_UID
+			, TRT_DT
+			, LOG_ID
+			, CHG_CTNT
+			, SEQNC_ID
+			, SEQNC_SCD
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , TRT_USR_UID
+            , TRT_DT
+            , LOG_ID
+            , CHG_CTNT
+            , SEQNC_ID
+            , SEQNC_SCD
+          FROM SEQNC_SCD A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM SEQNC_SCD 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnSUBJECT" parameterType="paramMap">
+        INSERT  INTO SUBJECT (
+              PROJECT_ID
+            , VERSN
+			, SUBJECT_ID
+			, SUBJECT_NM
+			, WIDTH
+			, HEIGHT
+			, EDIT_USR_UID
+			, EDIT_START_DT
+			, UPD_USR_UID
+			, UPD_START_DT
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , SUBJECT_ID
+            , SUBJECT_NM
+            , WIDTH
+            , HEIGHT
+            , EDIT_USR_UID
+            , EDIT_START_DT
+            , UPD_USR_UID
+            , UPD_START_DT
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+          FROM SUBJECT A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM SUBJECT 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnSUBJECT_ENTITY" parameterType="paramMap">
+        INSERT  INTO SUBJECT_ENTITY (
+              PROJECT_ID
+            , VERSN
+			, SUBJECT_ID
+			, ENTITY_ID
+			, X
+			, Y
+			, COLOR
+			, LINE_COLOR
+			, NM_BG_COLOR
+			, BG_COLOR
+			, WIDTH
+			, HEIGHT
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+			, USE_YN
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , SUBJECT_ID
+            , ENTITY_ID
+            , X
+            , Y
+            , COLOR
+            , LINE_COLOR
+            , NM_BG_COLOR
+            , BG_COLOR
+            , WIDTH
+            , HEIGHT
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+            , USE_YN
+          FROM SUBJECT_ENTITY A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM SUBJECT_ENTITY 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnSUBJECT_ENTITY_USR" parameterType="paramMap">
+        INSERT  INTO  SUBJECT_ENTITY_USR(
+              PROJECT_ID
+            , VERSN
+			, SUBJECT_ID
+			, ENTITY_ID
+			, USR_UID
+			, X
+			, Y
+			, COLOR
+			, LINE_COLOR
+			, NM_BG_COLOR
+			, BG_COLOR
+			, WIDTH
+			, HEIGHT
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+			, ENTITY_DSPL_CD
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , SUBJECT_ID
+            , ENTITY_ID
+            , USR_UID
+            , X
+            , Y
+            , COLOR
+            , LINE_COLOR
+            , NM_BG_COLOR
+            , BG_COLOR
+            , WIDTH
+            , HEIGHT
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+            , ENTITY_DSPL_CD
+          FROM SUBJECT_ENTITY_USR A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM SUBJECT_ENTITY_USR 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnSUBJECT_FAVOR" parameterType="paramMap">
+        INSERT  INTO SUBJECT_FAVOR (
+              PROJECT_ID
+            , VERSN
+			, USR_UID
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+			, SUBJECT_ID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , USR_UID
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+            , SUBJECT_ID
+          FROM SUBJECT_FAVOR A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM SUBJECT_FAVOR 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnSUBJECT_RELATION" parameterType="paramMap">
+        INSERT  INTO  SUBJECT_RELATION(
+              PROJECT_ID
+            , VERSN
+			, SUBJECT_ID
+			, RELATION_ID
+			, START_POSITION
+			, START_Y
+			, START_X
+			, END_POSITION
+			, END_X
+			, END_Y
+			, LINE_PATH
+			, LINE_COLOR
+			, USE_YN
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , SUBJECT_ID
+            , RELATION_ID
+            , START_POSITION
+            , START_Y
+            , START_X
+            , END_POSITION
+            , END_X
+            , END_Y
+            , LINE_PATH
+            , LINE_COLOR
+            , USE_YN
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+          FROM SUBJECT_RELATION A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM SUBJECT_RELATION 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+    <insert id="copyObjectVersnSUBJECT_RELATION_USR" parameterType="paramMap">
+        INSERT  INTO SUBJECT_RELATION_USR (
+              PROJECT_ID
+            , VERSN
+			, SUBJECT_ID
+			, RELATION_ID
+			, USR_ID
+			, START_POSITION
+			, START_Y
+			, START_X
+			, FRST_INS_DT
+			, FRST_INS_USR_UID
+			, LAST_UPD_DT
+			, LAST_UPD_USR_UID
+			, END_POSITION
+			, END_X
+			, END_Y
+			, LINE_PATH
+			, LINE_COLOR
+			, USE_YN
+        )
+        SELECT 
+              CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID
+                   ELSE #{NEW_PROJECT_ID} END AS PROJECT_ID
+            , #{VERSN}
+            , SUBJECT_ID
+            , RELATION_ID
+            , USR_ID
+            , START_POSITION
+            , START_Y
+            , START_X
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+            , END_POSITION
+            , END_X
+            , END_Y
+            , LINE_PATH
+            , LINE_COLOR
+            , USE_YN
+          FROM SUBJECT_RELATION_USR A
+         WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID} 
+           AND A.VERSN      = #{SESSION_VERSN}
+           AND NOT EXISTS (SELECT 'Y' 
+                             FROM SUBJECT_RELATION_USR 
+                            WHERE PROJECT_ID = CASE WHEN #{NEW_PROJECT_ID} IS NULL OR #{NEW_PROJECT_ID} = '' THEN PROJECT_ID ELSE #{NEW_PROJECT_ID} END
+                              AND VERSN      = #{VERSN})
+    </insert>
+    
+
+    <!--  프로젝트 버전 저장 -->
+    <insert  id="updateVersnNameInfo"  parameterType="paramMap">
+        UPDATE /* mapper.erd.project.updateVersnNameInfo */
+               VERSN
+           SET 
+               VERSN      = #{AFTER_VERSN}  
+             , VERSN_NM   = #{VERSN_NM} 
+             , LAST_UPD_DT      = CURRENT_TIMESTAMP 
+             , LAST_UPD_USR_UID = #{SESSION_USR_UID}
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN}
+    </insert>
+
+    <insert  id="updateVersnInfo"  parameterType="paramMap">
+        UPDATE /* mapper.erd.project.updateVersnInfo */
+               VERSN
+           SET 
+               VERSN      = #{AFTER_VERSN}  
+             , LAST_UPD_DT      = CURRENT_TIMESTAMP 
+             , LAST_UPD_USR_UID = #{SESSION_USR_UID}
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN}
+    </insert>
+    
+    <insert id="updateVersnAll" parameterType="paramMap">
+        UPDATE /* mapper.erd.project.updateVersnAll */
+                DOMAIN 
+           SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE   ENTITY SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+    
+        UPDATE ENTITY_ALIAS_NM SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+
+        UPDATE ENTITY_ATTR SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE ENTITY_FAVOR SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE ENTITY_INDEX SET 
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE ENTITY_INDEX_COLUMN SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE ENTITY_MEMO SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE ENTITY_SCD  SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE COLMN SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE COLMN_ATTR SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE COLMN_SCD SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE COMMON_COLMN SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE INDX SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE INDX_COLMN SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE INDX_SCD SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE RELATION SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE RELATION_ATTR SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE SEQNC SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE SEQNC_SCD SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE SUBJECT SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE SUBJECT_ENTITY  SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE SUBJECT_ENTITY_USR SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE SUBJECT_FAVOR SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE SUBJECT_RELATION SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+           
+        UPDATE SUBJECT_RELATION_USR SET
+               VERSN      = #{AFTER_VERSN} 
+         WHERE 1 = 1
+           AND PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{BEFORE_VERSN};
+    </insert>
+    
+     <delete id="deleteVersnAll"  parameterType="paramMap" >
+        DELETE /* mapper.erd.projecct.deleteVersnInfo */
+          FROM VERSN
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM DOMAIN 
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM ENTITY 
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM ENTITY_ALIAS_NM
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM ENTITY_ATTR
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM ENTITY_FAVOR
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM ENTITY_INDEX
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM ENTITY_INDEX_COLUMN
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM ENTITY_MEMO
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM ENTITY_SCD
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM COLMN
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM COLMN_ATTR
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM COLMN_SCD
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM COMMON_COLMN
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM INDX
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM INDX_COLMN
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM INDX_SCD
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM RELATION
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM RELATION_ATTR
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM SEQNC
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM SEQNC_SCD
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM SUBJECT
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM SUBJECT_ENTITY
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM SUBJECT_ENTITY_USR
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM SUBJECT_FAVOR
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM SUBJECT_RELATION
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+           
+        DELETE
+          FROM SUBJECT_RELATION_USR
+         WHERE PROJECT_ID = #{SESSION_PROJECT_ID}  
+           AND VERSN      = #{VERSN};
+    </delete>
+</mapper>
+

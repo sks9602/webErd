@@ -1,0 +1,909 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="mapper.erd.relation">
+
+    <select id="selectRelationByStartEndEntity" parameterType="paramMap" resultType="resultMap">
+        SELECT /* mapper.erd.relation.selectRelationByStartEndEntity */
+               REL.RELATION_ID
+          FROM RELATION REL
+         WHERE REL.PROJECT_ID      = #{SESSION_PROJECT_ID}
+           AND REL.VERSN           = #{SESSION_VERSN}
+           AND REL.START_ENTITY_ID = #{START_ENTITY_ID}
+           AND REL.END_ENTITY_ID   = #{END_ENTITY_ID}
+    
+    </select>
+
+    <!--  관계 목록 조회. -->
+    <select id="selectSubjectRelationErdList"  parameterType="paramMap" resultType="resultMap">
+    SELECT /* mapper.erd.relation.selectSubjectRelationErdList */
+           SUBJ_REL.SUBJECT_ID
+         , SUBJ_REL.RELATION_ID
+         , CONCAT(REL.START_ENTITY_ID, '_', REL.END_ENTITY_ID) AS RELATION
+         , REL.RELATION_NM    AS RELATION_NAME
+         , REL.RELATION_TYPE  AS RELATION_TYPE
+         , CASE WHEN SUBJ.EDIT_USR_UID = 'GUEST' THEN SUBJ_REL.LINE_COLOR
+                 WHEN SUBJ.EDIT_USR_UID = #{SESSION_USR_UID} 
+                      OR USR_PJT.AUTH_CD = 'MANAGER' 
+                      OR USR_PJT.BASE_YN = 'Y'  THEN SUBJ_REL.LINE_COLOR
+                 ELSE IFNULL(REL_USR.LINE_COLOR, SUBJ_REL.LINE_COLOR) END AS COLOR
+         , CASE WHEN REL.START_ENTITY_ID = REL.END_ENTITY_ID THEN 'Y'   
+                ELSE NULL END AS RECURSIVE_YN
+         , REL.START_ENTITY_ID
+         , CASE WHEN SUBJ.EDIT_USR_UID = 'GUEST' THEN SUBJ_REL.START_POSITION
+                 WHEN SUBJ.EDIT_USR_UID = #{SESSION_USR_UID} 
+                      OR USR_PJT.AUTH_CD = 'MANAGER' 
+                      OR USR_PJT.BASE_YN = 'Y'  THEN SUBJ_REL.START_POSITION
+                 ELSE IFNULL(REL_USR.START_POSITION, SUBJ_REL.START_POSITION) END AS START_POSITION
+         , CASE WHEN SUBJ.EDIT_USR_UID = 'GUEST' THEN SUBJ_REL.START_X
+                 WHEN SUBJ.EDIT_USR_UID = #{SESSION_USR_UID} 
+                      OR USR_PJT.AUTH_CD = 'MANAGER' 
+                      OR USR_PJT.BASE_YN = 'Y'  THEN SUBJ_REL.START_X
+                 ELSE IFNULL(REL_USR.START_X, SUBJ_REL.START_X)  END AS START_X
+         , CASE WHEN SUBJ.EDIT_USR_UID = 'GUEST' THEN SUBJ_REL.START_Y
+                 WHEN SUBJ.EDIT_USR_UID = #{SESSION_USR_UID} 
+                      OR USR_PJT.AUTH_CD = 'MANAGER' 
+                      OR USR_PJT.BASE_YN = 'Y'  THEN SUBJ_REL.START_Y
+                 ELSE IFNULL(REL_USR.START_Y, SUBJ_REL.START_Y)  END AS START_Y
+         , REL.END_ENTITY_ID
+         , CASE WHEN SUBJ.EDIT_USR_UID = 'GUEST' THEN SUBJ_REL.END_POSITION
+                 WHEN SUBJ.EDIT_USR_UID = #{SESSION_USR_UID} 
+                      OR USR_PJT.AUTH_CD = 'MANAGER' 
+                      OR USR_PJT.BASE_YN = 'Y'  THEN SUBJ_REL.END_POSITION
+                 ELSE IFNULL(REL_USR.END_POSITION, SUBJ_REL.END_POSITION)  END AS END_POSITION
+         , CASE WHEN SUBJ.EDIT_USR_UID = 'GUEST' THEN SUBJ_REL.END_X
+                 WHEN SUBJ.EDIT_USR_UID = #{SESSION_USR_UID} 
+                      OR USR_PJT.AUTH_CD = 'MANAGER' 
+                      OR USR_PJT.BASE_YN = 'Y'  THEN SUBJ_REL.END_X
+                 ELSE IFNULL(REL_USR.END_X, SUBJ_REL.END_X)  END AS END_X
+         , CASE WHEN SUBJ.EDIT_USR_UID = 'GUEST' THEN SUBJ_REL.END_Y
+                 WHEN SUBJ.EDIT_USR_UID = #{SESSION_USR_UID} 
+                      OR USR_PJT.AUTH_CD = 'MANAGER' 
+                      OR USR_PJT.BASE_YN = 'Y'  THEN SUBJ_REL.END_Y
+                 ELSE IFNULL(REL_USR.END_Y, SUBJ_REL.END_Y)  END AS END_Y
+         , REL.NON_IDEN_YN AS NON_IDEN_YN 
+         , CASE WHEN SUBJ.EDIT_USR_UID = 'GUEST' THEN SUBJ_REL.LINE_PATH
+                 WHEN SUBJ.EDIT_USR_UID = #{SESSION_USR_UID} 
+                      OR USR_PJT.AUTH_CD = 'MANAGER' 
+                      OR USR_PJT.BASE_YN = 'Y'  THEN SUBJ_REL.LINE_PATH
+                 ELSE IFNULL(REL_USR.LINE_PATH, SUBJ_REL.LINE_PATH) END AS PATHS
+         , CASE WHEN SUBJ_REL.USE_YN = 'N' THEN 'Y'
+                WHEN REL.USE_YN      = 'N' THEN 'Y'
+                ELSE 'N' END AS DEL_YN
+      FROM SUBJECT_RELATION  SUBJ_REL
+           LEFT OUTER JOIN SUBJECT_RELATION_USR REL_USR
+                 ON SUBJ_REL.PROJECT_ID  = REL_USR.PROJECT_ID
+                AND SUBJ_REL.VERSN       = REL_USR.VERSN
+                AND SUBJ_REL.SUBJECT_ID  = REL_USR.SUBJECT_ID
+                AND SUBJ_REL.RELATION_ID = REL_USR.RELATION_ID
+                AND #{SESSION_USR_UID}   = REL_USR.USR_ID 
+            LEFT OUTER JOIN USR_PROJECT USR_PJT
+                 ON SUBJ_REL.PROJECT_ID       = USR_PJT.PROJECT_ID 
+                AND #{SESSION_USR_UID}        = USR_PJT.USR_UID
+         , RELATION          REL
+         , SUBJECT        SUBJ
+     WHERE 1 = 1
+       AND SUBJ_REL.PROJECT_ID  = REL.PROJECT_ID
+       AND SUBJ_REL.VERSN       = REL.VERSN
+       AND SUBJ_REL.RELATION_ID = REL.RELATION_ID
+       
+       AND SUBJ_REL.PROJECT_ID  = SUBJ.PROJECT_ID
+       AND SUBJ_REL.VERSN       = SUBJ.VERSN
+       AND SUBJ_REL.SUBJECT_ID  = SUBJ.SUBJECT_ID
+       
+       AND SUBJ_REL.PROJECT_ID  = #{SESSION_PROJECT_ID}
+       AND SUBJ_REL.VERSN       = #{SESSION_VERSN}
+    </select>
+    
+    <!--  관계 목록 조회. -->
+    <select id="selectRelationList"  parameterType="paramMap" resultType="resultMap">
+    SELECT /* mapper.erd.relation.selectRelationList */
+           CONCAT(REL.START_ENTITY_ID, '_', REL.END_ENTITY_ID) AS RELATION
+         , REL.RELATION_NM    AS RELATION_NAME
+         /* , REL.RELATION_TYPE  AS RELATION_TYPE */
+         , CASE WHEN REL.RELATION_TYPE = 'rel1toN' AND REL.NON_IDEN_YN = 'Y' THEN 'relNonIden'
+                ELSE REL.RELATION_TYPE END AS RELATION_TYPE
+         , REL.RELATION_ID    AS RELATION_ID
+         , REL.LINE_COLOR     AS COLOR
+         , CASE WHEN REL.START_ENTITY_ID = REL.END_ENTITY_ID THEN 'Y'   
+                ELSE NULL END AS RECURSIVE_YN
+         , REL.START_ENTITY_ID
+         , NULL AS START_POSITION
+         , NULL AS START_X
+         , NULL AS START_Y
+         , (SELECT ENTITY_NM FROM ENTITY WHERE PROJECT_ID = REL.PROJECT_ID AND VERSN = 1.0 AND ENTITY_ID= REL.START_ENTITY_ID ) AS START_ENTITY_NM
+         , REL.END_ENTITY_ID
+         , NULL AS END_POSITION
+         , NULL AS END_X
+         , NULL AS END_Y
+         , (SELECT ENTITY_NM FROM ENTITY WHERE PROJECT_ID = REL.PROJECT_ID AND VERSN = 1.0 AND ENTITY_ID= REL.END_ENTITY_ID ) AS END_ENTITY_NM
+         , REL.NON_IDEN_YN 
+         , NULL  AS PATHS
+         , CASE WHEN REL.USE_YN      = 'N' THEN 'Y'
+                ELSE 'N' END AS DEL_YN
+      FROM RELATION          REL
+     WHERE 1 = 1
+       AND REL.PROJECT_ID  = #{SESSION_PROJECT_ID}
+       AND REL.VERSN       = #{SESSION_VERSN}
+       AND IFNULL( REL.USE_YN, 'Y') = 'Y'
+    </select>
+
+    <!--  관계 목록 조회. -->
+    <select id="selectRelationReverseList"  parameterType="paramMap" resultType="resultMap">
+    SELECT /* mapper.erd.relation.selectRelationReverseList */
+           CONCAT(REL.START_ENTITY_ID, '_', REL.END_ENTITY_ID) AS RELATION
+         , REL.RELATION_NM    AS RELATION_NAME
+         , REL.RELATION_TYPE  AS RELATION_TYPE
+         , REL.RELATION_ID    AS RELATION_ID
+         , REL.LINE_COLOR     AS COLOR
+         , CASE WHEN REL.START_ENTITY_ID = REL.END_ENTITY_ID THEN 'Y'   
+                ELSE NULL END AS RECURSIVE_YN
+         , REL.START_ENTITY_ID AS END_ENTITY_ID
+         , (SELECT ENTITY_NM FROM ENTITY WHERE PROJECT_ID = REL.PROJECT_ID AND VERSN = 1.0 AND ENTITY_ID= REL.START_ENTITY_ID ) AS END_ENTITY_NM
+         , REL.END_ENTITY_ID AS START_ENTITY_ID
+         , (SELECT ENTITY_NM FROM ENTITY WHERE PROJECT_ID = REL.PROJECT_ID AND VERSN = 1.0 AND ENTITY_ID= REL.END_ENTITY_ID ) AS START_ENTITY_NM
+      FROM RELATION          REL
+     WHERE 1 = 1
+       AND REL.PROJECT_ID  = #{SESSION_PROJECT_ID}
+       AND REL.VERSN       = #{SESSION_VERSN}
+       AND REL.START_ENTITY_ID != REL.END_ENTITY_ID
+       AND IFNULL( REL.USE_YN, 'Y') = 'Y'
+    </select>
+    
+    <!--  관계 목록 조회. -->
+    <select id="selectRelationListByStartEntity"  parameterType="paramMap" resultType="resultMap">
+    SELECT /* mapper.erd.relation.selectRelationListByStartEntity */
+           CONCAT(REL.START_ENTITY_ID, '_', REL.END_ENTITY_ID) AS RELATION
+         , REL.RELATION_NM    AS RELATION_NAME
+         , REL.RELATION_TYPE  AS RELATION_TYPE
+         , REL.RELATION_ID    AS RELATION_ID
+         , REL.LINE_COLOR     AS COLOR
+         , CASE WHEN REL.START_ENTITY_ID = REL.END_ENTITY_ID THEN 'Y'   
+                ELSE NULL END AS RECURSIVE_YN
+         , REL.START_ENTITY_ID
+         , NULL AS START_POSITION
+         , NULL AS START_X
+         , NULL AS START_Y
+         , (SELECT ENTITY_NM FROM ENTITY WHERE PROJECT_ID = REL.PROJECT_ID AND VERSN = 1.0 AND ENTITY_ID= REL.START_ENTITY_ID ) AS START_ENTITY_NM
+         , REL.END_ENTITY_ID
+         , NULL AS END_POSITION
+         , NULL AS END_X
+         , NULL AS END_Y
+         , (SELECT ENTITY_NM FROM ENTITY WHERE PROJECT_ID = REL.PROJECT_ID AND VERSN = 1.0 AND ENTITY_ID= REL.END_ENTITY_ID ) AS END_ENTITY_NM
+         , REL.NON_IDEN_YN 
+         , NULL  AS PATHS
+         , CASE WHEN REL.USE_YN      = 'N' THEN 'Y'
+                ELSE 'N' END AS DEL_YN
+      FROM RELATION          REL
+     WHERE 1 = 1
+       AND REL.PROJECT_ID        = #{SESSION_PROJECT_ID}
+       AND REL.VERSN             = #{SESSION_VERSN}
+       AND REL.START_ENTITY_ID   = #{ENTITY_ID}
+       AND IFNULL( REL.USE_YN, 'Y') = 'Y'
+    </select>
+
+    <insert id="saveRelation"  parameterType="paramMap">
+        INSERT /* mapper.erd.relation.saveRelation */
+          INTO RELATION (
+                    PROJECT_ID 
+                  , VERSN
+                  , RELATION_ID 
+                  , START_ENTITY_ID 
+                  , END_ENTITY_ID 
+                  , RELATION_NM 
+                  , RELATION_TYPE 
+                  , LINE_COLOR 
+                  , NON_IDEN_YN 
+                  , FRST_INS_DT 
+                  , FRST_INS_USR_UID 
+                  , LAST_UPD_DT 
+                  , LAST_UPD_USR_UID 
+           ) VALUES (
+                    #{SESSION_PROJECT_ID} 
+                  , #{SESSION_VERSN}
+                  , #{RELATION_ID}
+                  , #{START_ENTITY_ID} 
+                  , #{END_ENTITY_ID} 
+                  , #{RELATION_NM} 
+                  , #{RELATION_TYPE} 
+                  , #{LINE_COLOR}
+                  , #{NON_IDEN_YN} 
+                  , CURRENT_TIMESTAMP     
+                  , #{SESSION_USR_UID}
+                  , CURRENT_TIMESTAMP   
+                  , #{SESSION_USR_UID}
+           )
+        ON DUPLICATE KEY UPDATE
+
+             RELATION_NM     = CASE WHEN #{RELATION_NM}   IS NULL THEN RELATION_NM   ELSE #{RELATION_NM}   END   
+           , RELATION_TYPE   = CASE WHEN #{RELATION_TYPE} IS NULL THEN RELATION_TYPE ELSE #{RELATION_TYPE} END  
+           , LINE_COLOR      = CASE WHEN #{LINE_COLOR}    IS NULL THEN LINE_COLOR    ELSE #{LINE_COLOR}    END     
+           , NON_IDEN_YN     = CASE WHEN #{NON_IDEN_YN}   IS NULL THEN NON_IDEN_YN   ELSE #{NON_IDEN_YN}   END    
+           
+           , LAST_UPD_DT     = CURRENT_TIMESTAMP 
+           , LAST_UPD_USR_UID =#{SESSION_USR_NM}
+    </insert>
+    
+    <insert id="saveRelationAttr"  parameterType="paramMap">
+        INSERT /* mapper.erd.relation.saveRelationAttr */
+          INTO RELATION_ATTR (
+                    PROJECT_ID 
+                  , VERSN
+                  , RELATION_ID 
+                  , ATTR 
+                  , VAL 
+                  , FRST_INS_DT 
+                  , FRST_INS_USR_UID 
+                  , LAST_UPD_DT 
+                  , LAST_UPD_USR_UID 
+           ) VALUES (
+                    #{SESSION_PROJECT_ID} 
+                  , #{SESSION_VERSN}
+                  , #{RELATION_ID}
+                  , #{ATTR} 
+                  , #{VAL} 
+                  , CURRENT_TIMESTAMP     
+                  , #{SESSION_USR_NM}
+                  , CURRENT_TIMESTAMP   
+                  , #{SESSION_USR_NM}
+           )
+        ON DUPLICATE KEY UPDATE
+             ATTR = #{ATTR}
+           , VAL   = #{VAL}  
+           
+           , LAST_UPD_DT     = CURRENT_TIMESTAMP 
+           , LAST_UPD_USR_UID =#{SESSION_USR_NM}
+    </insert>
+
+    <!--  관계 목록 조회. -->
+    <select id="selectRelation"  parameterType="paramMap" resultType="resultMap">
+    SELECT /* mapper.erd.relation.selectRelation */
+           REL.RELATION_ID
+         , CONCAT(REL.START_ENTITY_ID, '_', REL.END_ENTITY_ID) AS RELATION
+         , REL.RELATION_NM    AS RELATION_NAME
+         , REL.RELATION_TYPE  AS RELATION_TYPE
+         , REL.LINE_COLOR     AS COLOR
+         , CASE WHEN REL.START_ENTITY_ID = REL.END_ENTITY_ID THEN 'Y'   
+                ELSE NULL END AS RECURSIVE_YN
+         , REL.START_ENTITY_ID
+         , REL.END_ENTITY_ID
+         , REL.NON_IDEN_YN AS NON_IDEN_YN 
+      FROM RELATION          REL
+     WHERE 1 = 1
+       AND REL.PROJECT_ID  = #{SESSION_PROJECT_ID}
+       AND REL.VERSN       = #{SESSION_VERSN}
+       AND REL.RELATION_ID = #{RELATION_ID}
+    </select>
+    
+    <delete id="deleteRelationColumnFKDeprecated"  parameterType="paramMap">
+        DELETE COL /* mapper.erd.relation.deleteRelationColumnFK */
+          FROM COLMN COL
+        WHERE PROJECT_ID    = #{SESSION_PROJECT_ID }
+          AND VERSN         = #{SESSION_VERSN }
+          AND ENTITY_ID     = #{END_ENTITY_ID }
+          AND FK_COLMN_NM   IN (SELECT COLMN_NM
+                                  FROM COLMN A
+                                 WHERE A.PROJECT_ID = COL.PROJECT_ID
+                                   AND A.VERSN      = COL.VERSN
+                                   AND IFNULL(A.PK_YN, 'N') = CASE WHEN #{NON_IDEN_YN} = 'Y' THEN 'N' ELSE 'Y' END
+                                   AND A.ENTITY_ID  = #{START_ENTITY_ID })
+    </delete>
+
+    <delete id="deleteRelationColumnFK"  parameterType="paramMap">
+      SET @row_number = 0;
+      SET @current_partition = NULL;
+
+      INSERT INTO TEMP_PK (    
+             USR_UID 
+           , PROJECT_ID
+           , ENTITY_ID 
+           , COLMN_ID 
+           , FK_ENTITY_ID 
+           , FK_COLMN_ID 
+           , COLMN_NM
+           , USE_YN  
+           , COL_USE_YN 
+           , SEQ 
+           , DML_TCD
+           , DML_DT
+           , TRT_DT
+           , TRT_USR_UID
+           , PK_YN  
+           , PK_YN_NON_IDEN_YN 
+        ) 
+         SELECT #{SESSION_USR_UID} AS USR_UID, COL.PROJECT_ID
+              , COL.ENTITY_ID, COL.COLMN_ID
+              , CASE WHEN (COL.USE_YN = 'Y' OR FK.USE_YN = 'Y') AND FK.PK_YN = 'Y' AND COL.FK_ENTITY_ID IS NOT NULL AND COL.FK_ENTITY_ID != ''
+                          THEN COL.FK_ENTITY_ID
+                     WHEN FK.FK_ENTITY_ID IS NOT NULL 
+                          THEN FK.FK_ENTITY_ID
+                     ELSE COL.FK_ENTITY_ID END  AS FK_ENTITY_ID
+              , CASE WHEN (COL.USE_YN = 'Y' OR FK.USE_YN = 'Y') AND FK.PK_YN = 'Y' AND COL.FK_COLMN_ID IS NOT NULL AND COL.FK_COLMN_ID != ''
+                          THEN COL.FK_COLMN_ID
+                     WHEN FK.FK_COLMN_ID IS NOT NULL 
+                          THEN FK.FK_COLMN_ID
+                     ELSE COL.FK_COLMN_ID END AS FK_COLMN_ID
+              , FK.COLMN_NM
+              , CASE WHEN FK.USE_YN ='Y' THEN FK.USE_YN ELSE 'N' END AS USE_YN
+              , FK.COL_USE_YN
+              , IFNULL(FK.SEQ, COL.SEQ) AS SEQ
+              , CASE WHEN FK.USE_YN ='Y' AND COL.USE_YN = 'N'
+                          THEN CASE WHEN COL.DML_TCD = 'DML_TCD_C_D' THEN 'DML_TCD_C'
+                                    ELSE 'DML_TCD_U' END
+                     WHEN FK.USE_YN != 'Y' AND COL.USE_YN = 'Y'
+                          THEN CASE WHEN COL.DML_TCD = 'DML_TCD_C' THEN 'DML_TCD_C_D'
+                                    ELSE 'DML_TCD_U_D' END
+                     ELSE COL.DML_TCD END  AS DML_TCD
+              , CASE WHEN FK.USE_YN ='Y' AND COL.USE_YN = 'N'
+                          THEN CURRENT_TIMESTAMP
+                     WHEN FK.USE_YN != 'Y' AND COL.USE_YN = 'Y'
+                          THEN CURRENT_TIMESTAMP
+                     ELSE COL.DML_DT END AS DML_DT
+              , CASE WHEN FK.USE_YN = 'N' THEN CURRENT_TIMESTAMP
+                          ELSE COL.TRT_DT END AS TRT_DT
+              , CASE WHEN FK.USE_YN = 'N' THEN #{SESSION_USR_UID}
+                          ELSE COL.TRT_USR_UID END AS TRT_USR_UID
+              , FK.PK_YN  
+              , FK.PK_YN_NON_IDEN_YN
+           FROM COLMN COL
+              , (SELECT A.ENTITY_ID
+		              , FK.ENTITY_ID AS FK_ENTITY_ID, FK.COLMN_ID AS FK_COLMN_ID, A.COLMN_NM
+		              , CASE WHEN FK.USE_YN = 'Y' AND FK.COLMN_ID IS NOT NULL THEN 'Y' ELSE 'N' END AS USE_YN
+		              , A.USE_YN AS COL_USE_YN
+		              , FK.SEQ
+		              , CASE WHEN FK.NON_IDEN_YN = 'Y' THEN 'N' ELSE FK.PK_YN END AS PK_YN
+		              , CASE WHEN #{NON_IDEN_YN} = 'Y' THEN 'N' ELSE 'Y' END AS PK_YN_NON_IDEN_YN
+		           FROM COLMN A
+		                LEFT OUTER JOIN (SELECT 
+		                                        #{SESSION_USR_UID } AS USR_UID, FK_REL.PROJECT_ID, FK_COL.ENTITY_ID, FK_COL.COLMN_ID, FK_COL.COLMN_NM, FK_COL.ATTR_NM
+		                                      , FK_COL.SEQ
+		                                      , FK_COL.PK_YN
+		                                      , FK_REL.NON_IDEN_YN
+		                                      , FK_COL.USE_YN
+		                                      , @row_number := IF(@current_partition = concat(FK_COL.ENTITY_ID, FK_COL.COLMN_ID, FK_REL.NON_IDEN_YN), @row_number + 1, 1) AS RN
+		                                      , @current_partition := concat(FK_COL.ENTITY_ID, FK_COL.COLMN_ID, FK_REL.NON_IDEN_YN) AS dummy
+		                                      /*
+		                                      , ROW_NUMBER() OVER(PARTITION BY FK_COL.ENTITY_ID, FK_COL.COLMN_ID, FK_REL.NON_IDEN_YN DESC) RN
+		                                      */
+		                                   FROM COLMN    FK_COL
+		                                      , RELATION FK_REL
+		                                  WHERE 1 = 1
+		                                    AND FK_REL.PROJECT_ID      = FK_COL.PROJECT_ID
+		                                    AND FK_REL.VERSN           = FK_COL.VERSN
+		                                    AND FK_REL.START_ENTITY_ID = FK_COL.ENTITY_ID
+		                                    AND FK_REL.PROJECT_ID      = #{SESSION_PROJECT_ID }
+		                                    AND FK_REL.VERSN           = #{SESSION_VERSN }
+		                                    AND FK_REL.END_ENTITY_ID   = #{END_ENTITY_ID }
+		                                    AND FK_REL.START_ENTITY_ID != #{START_ENTITY_ID }
+		                                    AND FK_COL.PK_YN            = 'Y'
+		                                    AND FK_REL.END_ENTITY_ID != FK_REL.START_ENTITY_ID
+		                                    ORDER BY FK_COL.ENTITY_ID, FK_COL.COLMN_ID, FK_REL.NON_IDEN_YN DESC ) FK
+		                        ON A.COLMN_NM = FK.COLMN_NM
+		                       AND 1          = FK.RN 
+				                
+				          WHERE A.PROJECT_ID = #{SESSION_PROJECT_ID }
+				            AND A.VERSN      = #{SESSION_VERSN }
+				            /* AND IFNULL(A.PK_YN, 'N') = CASE WHEN __NON_IDEN_YN__ = 'Y' THEN 'N' ELSE 'Y' END */
+				            AND A.ENTITY_ID  = #{START_ENTITY_ID }) FK
+			WHERE COL.PROJECT_ID      = #{SESSION_PROJECT_ID }
+              AND COL.VERSN           = #{SESSION_VERSN }
+              AND COL.ENTITY_ID       = #{END_ENTITY_ID}
+			  AND COL.COLMN_NM = FK.COLMN_NM
+                     OR ( COL.FK_ENTITY_ID = FK.FK_ENTITY_ID
+                          AND COL.FK_COLMN_ID = FK.FK_COLMN_ID);
+
+
+        UPDATE /* mapper.erd.relation.deleteRelationColumnFK  */
+               COLMN COL
+               
+           JOIN TEMP_PK FK
+                ON ( COL.COLMN_NM = FK.COLMN_NM
+                     OR ( COL.FK_ENTITY_ID = FK.FK_ENTITY_ID
+                          AND COL.FK_COLMN_ID = FK.FK_COLMN_ID))
+           SET 
+               COL.USE_YN       = FK.USE_YN
+             , COL.SEQ          = FK.SEQ
+             , COL.DML_TCD      = FK.DML_TCD
+             , COL.DML_DT       = FK.DML_DT
+             , COL.TRT_DT        = FK.TRT_DT
+             , COL.TRT_USR_UID   = FK.TRT_USR_UID
+             
+             , COL.FK_ENTITY_ID = FK.FK_ENTITY_ID
+             , COL.FK_COLMN_ID  = FK.FK_COLMN_ID
+        WHERE COL.PROJECT_ID    = #{SESSION_PROJECT_ID}
+          AND COL.VERSN         = #{SESSION_VERSN}
+          AND COL.ENTITY_ID     = #{END_ENTITY_ID}
+          AND COL.FK_COLMN_NM   IN (SELECT COLMN_NM 
+                                  FROM COLMN A
+                                 WHERE A.PROJECT_ID = COL.PROJECT_ID
+                                   AND A.VERSN      = COL.VERSN
+                                   AND (IFNULL(A.PK_YN, 'N') = CASE WHEN #{NON_IDEN_YN} = 'Y' THEN 'N' ELSE 'Y' END
+                                        OR ( A.PK_YN = 'Y'  AND A.USE_YN = 'N')
+                                        )
+                                   AND A.ENTITY_ID  = #{START_ENTITY_ID});
+                                   
+      DELETE  
+        FROM TEMP_PK
+       WHERE USR_UID    = #{SESSION_USR_UID } 
+         AND PROJECT_ID = #{SESSION_PROJECT_ID };
+    </delete>
+    
+    <update id="updateRelationColumnFK"  parameterType="paramMap">
+        UPDATE /* mapper.erd.relation.updateRelationColumnFK */
+               COLMN COL_E
+          JOIN COLMN COL_S
+               ON COL_E.PROJECT_ID = COL_S.PROJECT_ID
+              AND COL_E.VERSN      = COL_S.VERSN
+              AND COL_E.PROJECT_ID = #{SESSION_PROJECT_ID }
+              AND COL_E.VERSN      = #{SESSION_VERSN }
+              AND COL_E.ENTITY_ID  = #{END_ENTITY_ID }
+              AND COL_S.ENTITY_ID  = #{START_ENTITY_ID }
+              AND #{END_ENTITY_ID } != #{START_ENTITY_ID }
+              /* AND COL_S.PK_YN      = 'Y' */
+              /* AND COL_S.USE_YN     = 'Y' */
+              AND ( COL_E.COLMN_NM   = COL_S.COLMN_NM
+                       OR COL_E.COLMN_ID  = COL_S.COLMN_ID
+                    /*
+                    OR COL_E.PK_YN   = 'Y'
+                    OR COL_S.PK_YN   = 'Y'
+                    OR ( COL_E.FK_ENTITY_ID   = COL_S.ENTITY_ID
+                         AND COL_E.FK_COLMN_ID   = COL_S.COLMN_ID )
+                    */ 
+                     )
+          SET 
+              COL_E.DOMAIN_ID     = COL_S.DOMAIN_ID    
+            /* , COL_E.ATTR_NM       = COL_S.ATTR_NM    */
+            , COL_E.DTYPE         = COL_S.DTYPE        
+            , COL_E.LEN1          = COL_S.LEN1         
+            , COL_E.LEN2          = COL_S.LEN2         
+            , COL_E.DML_TCD       = CASE WHEN IFNULL(COL_E.FK_ENTITY_ID, '') != '' AND ( COL_S.PK_YN != 'Y' OR IFNULL(COL_S.USE_YN, 'Y') = 'N') 
+                                             THEN CASE WHEN COL_E.DML_TCD = 'DML_TCD_C' THEN 'DML_TCD_C_D'
+                                                       ELSE 'DML_TCD_U_D' END
+                                         WHEN COL_E.USE_YN = 'N' AND COL_S.USE_YN ='Y'
+                                              THEN CASE
+                                                        WHEN COL_E.PK_YN = 'Y' AND COL_S.PK_YN  = 'Y' 
+                                                             THEN CASE WHEN COL_E.DML_TCD = 'DML_TCD_C_D' THEN 'DML_TCD_C'
+                                                                       ELSE 'DML_TCD_U' END
+                                                        WHEN COL_E.PK_YN = 'Y' AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '')
+                                                             THEN CASE WHEN COL_E.DML_TCD = 'DML_TCD_C' THEN 'DML_TCD_C_D'
+                                                                       ELSE 'DML_TCD_U_D' END
+                                                        WHEN (IFNULL(COL_E.PK_YN, 'N') = 'N' OR COL_E.PK_YN = '' ) AND COL_S.PK_YN  = 'Y' 
+                                                             THEN 'DML_TCD_U'
+                                                        WHEN (IFNULL(COL_E.PK_YN, 'N') = 'N' OR COL_E.PK_YN = '' ) AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '') 
+                                                             THEN COL_E.DML_TCD
+                                                        END
+                                         WHEN COL_E.USE_YN = 'Y' AND COL_S.USE_YN ='N'
+                                              THEN CASE WHEN COL_E.DML_TCD = 'DML_TCD_C' THEN 'DML_TCD_C_D'
+                                                        ELSE 'DML_TCD_U_D' END
+                                         WHEN COL_E.USE_YN = 'Y' AND COL_S.USE_YN ='Y'
+                                              THEN CASE
+                                                        WHEN COL_E.PK_YN = 'Y' AND COL_S.PK_YN  = 'Y' 
+                                                             THEN CASE WHEN COL_E.DML_TCD = 'DML_TCD_C_D' THEN 'DML_TCD_C'
+                                                                       ELSE 'DML_TCD_U' END
+                                                        WHEN COL_E.PK_YN = 'Y' AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '')
+                                                             THEN CASE WHEN COL_E.DML_TCD = 'DML_TCD_C' THEN 'DML_TCD_C_D'
+                                                                       ELSE 'DML_TCD_U_D' END
+                                                        WHEN (IFNULL(COL_E.PK_YN, 'N') = 'N' OR COL_E.PK_YN = '' ) AND COL_S.PK_YN  = 'Y' 
+                                                             THEN 'DML_TCD_U'
+                                                        WHEN (IFNULL(COL_E.PK_YN, 'N') = 'N' OR COL_E.PK_YN = '' ) AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '') 
+                                                             THEN COL_E.DML_TCD
+                                                        END
+                                         ELSE COL_E.DML_TCD END
+            , COL_E.DML_DT        = CASE WHEN COL_E.USE_YN = 'N' AND COL_S.USE_YN ='Y'
+                                              THEN CASE
+                                                        WHEN COL_E.PK_YN = 'Y' AND COL_S.PK_YN  = 'Y' 
+                                                             THEN COL_E.DML_DT
+                                                        WHEN COL_E.PK_YN = 'Y' AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '')
+                                                             THEN CURRENT_TIMESTAMP
+                                                        WHEN (IFNULL(COL_E.PK_YN, 'N') = 'N' OR COL_E.PK_YN = '' ) AND COL_S.PK_YN  = 'Y' 
+                                                             THEN CURRENT_TIMESTAMP
+                                                        WHEN (IFNULL(COL_E.PK_YN, 'N') = 'N' OR COL_E.PK_YN = '' ) AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '') 
+                                                             THEN COL_E.DML_DT
+                                                        END
+                                         WHEN COL_E.USE_YN = 'Y' AND COL_S.USE_YN ='N'
+                                              THEN CURRENT_TIMESTAMP
+                                         WHEN COL_E.USE_YN = 'Y' AND COL_S.USE_YN ='Y'
+                                              THEN CASE
+                                                        WHEN COL_E.PK_YN = 'Y' AND COL_S.PK_YN  = 'Y' 
+                                                             THEN COL_E.DML_DT
+                                                        WHEN COL_E.PK_YN = 'Y' AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '')
+                                                             THEN CURRENT_TIMESTAMP
+                                                        WHEN (IFNULL(COL_E.PK_YN, 'N') = 'N' OR COL_E.PK_YN = '' ) AND COL_S.PK_YN  = 'Y' 
+                                                             THEN CURRENT_TIMESTAMP
+                                                        WHEN (IFNULL(COL_E.PK_YN, 'N') = 'N' OR COL_E.PK_YN = '' ) AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '') 
+                                                             THEN COL_E.DML_DT
+                                                        END
+                                         ELSE COL_E.DML_DT END
+            , COL_E.APLY_USR_UID  = #{SESSION_USR_UID }
+            , COL_E.APLY_DT       = CURRENT_TIMESTAMP    
+            /* , COL_E.COLMN_SCD     = COL_S.COLMN_SCD   */ 
+            , COL_E.NOTNULL_YN    = CASE WHEN #{RELATION_TYPE} = 'relNonIden' THEN 'N' 
+                                         ELSE CASE WHEN COL_S.PK_YN  = 'Y' THEN 'Y' ELSE 'N' END
+                                         END
+            , COL_E.SEQ           = CASE WHEN COL_S.PK_YN  = 'Y' 
+                                              THEN CASE WHEN IFNULL(COL_S.SEQ,10) <![CDATA[<]]> 100 THEN IFNULL(COL_S.SEQ,10) ELSE COL_S.SEQ /10 END
+                                         WHEN COL_E.PK_YN = 'Y'
+                                              THEN CASE WHEN COL_E.SEQ <![CDATA[<]]> 100 
+                                                             THEN 100+COL_E.SEQ
+                                                        WHEN COL_E.SEQ <![CDATA[>]]> 100 AND COL_E.SEQ <![CDATA[<]]> 300 
+                                                             THEN COL_E.SEQ
+                                                        WHEN COL_E.SEQ <![CDATA[>=]]> 300 AND COL_E.SEQ <![CDATA[<=]]> 2000
+                                                             THEN 100+ COL_E.SEQ/10
+                                                        ELSE 100+COL_E.SEQ/100 END
+                                                        
+                                         ELSE COL_E.SEQ END
+            , COL_E.PK_YN         = CASE WHEN #{RELATION_TYPE} = 'relNonIden' THEN 'N' 
+                                         WHEN #{RELATION_TYPE} = 'rel1toN' AND #{NON_IDEN_YN} = 'Y' THEN 'N' 
+                                         ELSE CASE WHEN COL_E.PK_YN = 'Y' AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '') 
+                                                        THEN CASE WHEN COL_E.USE_YN = 'N' THEN 'Y'
+                                                                  ELSE 'N' END
+                                                   WHEN COL_S.PK_YN = 'Y'
+                                                        THEN 'Y'
+                                                   ELSE COL_E.PK_YN END
+                                         END 
+            , COL_E.USE_YN        = CASE WHEN IFNULL(COL_E.FK_ENTITY_ID, '') != '' AND ( COL_S.PK_YN != 'Y' OR IFNULL(COL_S.USE_YN, 'Y') = 'N') THEN 'N'
+                                         WHEN COL_E.USE_YN = 'N' AND COL_S.USE_YN ='Y'
+                                              THEN CASE
+                                                        WHEN COL_E.PK_YN = 'Y' AND COL_S.PK_YN  = 'Y' 
+                                                             THEN 'Y'
+                                                        WHEN COL_E.PK_YN = 'Y' AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '')
+                                                             THEN 'N'
+                                                        WHEN (IFNULL(COL_E.PK_YN, 'N') = 'N' OR COL_E.PK_YN = '' ) AND COL_S.PK_YN  = 'Y' 
+                                                             THEN 'Y'
+                                                        WHEN (IFNULL(COL_E.PK_YN, 'N') = 'N' OR COL_E.PK_YN = '' ) AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '') 
+                                                             THEN COL_S.USE_YN
+                                                        END
+                                         WHEN COL_E.USE_YN = 'Y' AND COL_S.USE_YN ='N'
+                                              THEN 'N'
+                                         WHEN COL_E.USE_YN = 'Y' AND COL_S.USE_YN ='Y'
+                                              THEN CASE
+                                                        WHEN COL_E.PK_YN = 'Y' AND COL_S.PK_YN  = 'Y' 
+                                                             THEN 'Y'
+                                                        WHEN COL_E.PK_YN = 'Y' AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '')
+                                                             THEN 'N'
+                                                        WHEN (IFNULL(COL_E.PK_YN, 'N') = 'N' OR COL_E.PK_YN = '' ) AND COL_S.PK_YN  = 'Y' 
+                                                             THEN 'Y'
+                                                        WHEN (IFNULL(COL_E.PK_YN, 'N') = 'N' OR COL_E.PK_YN = '' ) AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '') 
+                                                             THEN COL_S.USE_YN
+                                                        END
+                                         ELSE COL_S.USE_YN END
+            , COL_E.FK_ENTITY_ID  = CASE WHEN COL_S.FK_ENTITY_ID = COL_E.FK_ENTITY_ID THEN COL_E.FK_ENTITY_ID
+                                         WHEN COL_S.ENTITY_ID    = COL_E.FK_ENTITY_ID THEN COL_S.ENTITY_ID
+                                         WHEN #{RELATION_TYPE} = 'relNonIden' THEN NULL 
+                                         ELSE CASE WHEN COL_E.PK_YN = 'Y' AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '') 
+                                                        THEN CASE WHEN COL_E.USE_YN = 'N' THEN COL_S.ENTITY_ID
+                                                                  ELSE NULL END
+                                                   WHEN COL_S.PK_YN = 'Y'
+                                                        THEN CASE WHEN IFNULL(COL_S.FK_ENTITY_ID, '') = '' THEN COL_S.ENTITY_ID
+                                                                  ELSE COL_S.FK_ENTITY_ID END 
+                                                   ELSE COL_E.FK_ENTITY_ID  END
+                                         END 
+            
+            , COL_E.FK_COLMN_ID   = CASE WHEN COL_S.FK_ENTITY_ID = COL_E.FK_ENTITY_ID THEN COL_E.FK_COLMN_ID
+                                         WHEN COL_S.COLMN_ID = COL_E.FK_COLMN_ID THEN COL_S.COLMN_ID
+                                         WHEN #{RELATION_TYPE} = 'relNonIden' THEN NULL 
+                                         ELSE CASE WHEN COL_E.PK_YN = 'Y' AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '') 
+                                                        THEN CASE WHEN COL_E.USE_YN = 'N' THEN COL_S.COLMN_ID
+                                                                  ELSE NULL END
+                                                   WHEN COL_S.PK_YN = 'Y'
+                                                        THEN CASE WHEN IFNULL(COL_S.FK_COLMN_ID, '') = '' THEN COL_S.COLMN_ID
+                                                                  ELSE COL_S.FK_COLMN_ID END
+                                                   ELSE COL_S.FK_COLMN_ID END
+                                         END    
+            , COL_E.FK_COLMN_NM   = CASE WHEN COL_S.FK_COLMN_ID = COL_E.FK_ENTITY_ID THEN COL_E.FK_COLMN_NM
+                                         WHEN COL_S.COLMN_ID = COL_E.FK_COLMN_ID THEN COL_S.COLMN_NM
+                                         WHEN #{RELATION_TYPE} = 'relNonIden' THEN NULL 
+                                         ELSE CASE WHEN COL_E.PK_YN = 'Y' AND (IFNULL(COL_S.PK_YN, 'N') = 'N' OR COL_S.PK_YN = '') 
+                                                        THEN CASE WHEN COL_E.USE_YN = 'N' THEN COL_S.COLMN_NM
+                                                                  ELSE NULL END
+                                                   WHEN COL_S.PK_YN = 'Y'
+                                                        THEN  CASE WHEN IFNULL(COL_S.FK_COLMN_NM, '') = '' THEN COL_S.COLMN_NM
+                                                                  ELSE COL_S.FK_COLMN_NM END
+                                                   ELSE COL_S.FK_COLMN_NM  END
+                                         END     
+            , COL_E.COLMN_DESC    = COL_S.COLMN_DESC  
+
+            , COL_E.NUMB_MTH      = COL_S.NUMB_MTH 
+            , COL_E.LAST_UPD_DT   = CURRENT_TIMESTAMP
+            , COL_E.LAST_UPD_USR_UID = #{SESSION_USR_NM}
+    </update>  
+      
+    <insert id="saveRelationColumnFK"  parameterType="paramMap">
+        INSERT /* mapper.erd.relation.saveRelationColumnFK */
+          INTO COLMN
+          (
+              PROJECT_ID
+            , VERSN
+            , ENTITY_ID
+            , COLMN_ID
+            , DOMAIN_ID
+            , COLMN_NM
+            , ATTR_NM
+            , DTYPE
+            , LEN1
+            , LEN2
+            , TRT_DT
+            , DML_TCD
+            , DML_DT
+            , APLY_USR_UID
+            , APLY_DT
+            , COLMN_SCD
+            , NOTNULL_YN
+            , SEQ
+            , PK_YN
+            , FK_ENTITY_ID 
+            , FK_COLMN_ID 
+            , FK_COLMN_NM
+            , COLMN_DESC 
+            , USE_YN
+            , NUMB_MTH
+            , FRST_INS_DT
+            , FRST_INS_USR_UID
+            , LAST_UPD_DT
+            , LAST_UPD_USR_UID
+          )
+          SELECT
+              PROJECT_ID
+            , VERSN
+            , #{END_ENTITY_ID } AS ENTITY_ID
+            , COLMN_ID          AS COLMN_ID
+            , DOMAIN_ID
+            , COLMN_NM
+            , ATTR_NM
+            , DTYPE
+            , LEN1
+            , LEN2
+            , CURRENT_TIMESTAMP
+            , DML_TCD
+            , DML_DT
+            , APLY_USR_UID
+            , APLY_DT
+            , COLMN_SCD
+            , CASE WHEN #{RELATION_TYPE} = 'relNonIden' THEN 'Y' ELSE 'N' END NOTNULL_YN
+            , IFNULL(SEQ/10, 10) AS SEQ
+            , CASE WHEN #{RELATION_TYPE} = 'relNonIden' THEN 'N' ELSE 'Y' END PK_YN
+            , ENTITY_ID AS FK_ENTITY_ID 
+            , COLMN_ID  AS FK_COLMN_ID 
+            , COLMN_NM  AS FK_COLMN_NM
+            , COLMN_DESC 
+            , USE_YN
+            , NUMB_MTH
+            , CURRENT_TIMESTAMP
+            , #{SESSION_USR_NM}
+            , CURRENT_TIMESTAMP
+            , #{SESSION_USR_NM}
+         FROM COLMN  COL
+        WHERE PROJECT_ID = #{SESSION_PROJECT_ID }
+          AND VERSN      = #{SESSION_VERSN }
+          AND ENTITY_ID  = #{START_ENTITY_ID }
+          AND PK_YN      = 'Y'
+          AND USE_YN     = 'Y'
+          AND NOT EXISTS (SELECT 'Y'
+                            FROM COLMN
+                           WHERE PROJECT_ID = COL.PROJECT_ID
+                             AND VERSN      = COL.VERSN
+                             AND ENTITY_ID  = #{END_ENTITY_ID }
+                             AND (COLMN_NM   = COL.COLMN_NM
+                                  OR COLMN_ID   = COL.COLMN_ID
+                                 ) 
+                          )
+    </insert>
+
+
+
+    <update  id="updateRelationNonIdenYN"  parameterType="paramMap">
+      UPDATE /* mapper.erd.relation.updateRelationNonIdenYN */
+             COLMN  COL
+         SET 
+             PK_YN       = CASE WHEN #{NON_IDEN_YN} = 'Y' THEN 'N' ELSE 'Y' END
+           , SEQ         = CASE WHEN #{NON_IDEN_YN} = 'Y' THEN SEQ
+                                ELSE IFNULL((SELECT MAX(SEQ) 
+                                            FROM COLMN A
+                                           WHERE A.PROJECT_ID = COL.PROJECT_ID
+                                             AND A.VERSN      = COL.VERSN
+                                             AND A.ENTITY_ID  = COL.ENTITY_ID
+                                             AND PK_YN      = 'Y' ),10) 
+                                     + SEQ +10-(SELECT MIN(SEQ)
+                                                  FROM COLMN
+                                                 WHERE PROJECT_ID = COL.PROJECT_ID
+                                                   AND VERSN      = COL.VERSN
+                                                   AND FK_COLMN_NM IN (SELECT A.COLMN_NM
+                                                                         FROM COLMN A
+                                                                        WHERE A.PROJECT_ID = COL.PROJECT_ID
+                                                                          AND A.VERSN      = COL.VERSN
+                                                                          AND A.ENTITY_ID  = #{START_ENTITY_ID })) END
+           , LAST_UPD_DT     = CURRENT_TIMESTAMP 
+           , LAST_UPD_USR_UID =#{SESSION_USR_NM}
+       WHERE PROJECT_ID = #{SESSION_PROJECT_ID }
+         AND VERSN      = #{SESSION_VERSN }
+         AND ENTITY_ID  = #{END_ENTITY_ID }
+         AND FK_COLMN_NM IN (SELECT A.COLMN_NM
+                               FROM COLMN A
+                              WHERE A.PROJECT_ID = COL.PROJECT_ID
+                                AND A.VERSN      = COL.VERSN
+                                AND A.ENTITY_ID  = #{START_ENTITY_ID }
+                                AND A.PK_YN      = 'Y'
+                            )
+    </update>
+
+    <insert id="saveSubjectRelation"  parameterType="paramMap">
+        INSERT /* mapper.erd.relation.saveSubjectRelation */
+          INTO SUBJECT_RELATION (
+                  PROJECT_ID 
+                , VERSN  
+                , SUBJECT_ID 
+                , RELATION_ID 
+                , START_POSITION 
+                , START_Y 
+                , START_X 
+                
+                , END_POSITION 
+                , END_X 
+                , END_Y 
+                
+                , LINE_PATH
+                , LINE_COLOR
+                
+                , FRST_INS_DT 
+                , FRST_INS_USR_UID 
+                , LAST_UPD_DT 
+                , LAST_UPD_USR_UID 
+
+           ) VALUES (
+                  #{SESSION_PROJECT_ID} 
+                , #{SESSION_VERSN}
+                , #{SUBJECT_ID} 
+                , #{RELATION_ID} 
+                 
+                , #{START_POSITION} 
+                , #{START_Y} 
+                , #{START_X} 
+                  
+                , #{END_POSITION} 
+                , #{END_X}
+                , #{END_Y} 
+                
+                , #{LINE_PATH}
+                , #{LINE_COLOR}
+                
+                , CURRENT_TIMESTAMP     
+                , #{SESSION_USR_NM}
+                , CURRENT_TIMESTAMP   
+                , #{SESSION_USR_NM}
+           )
+        ON DUPLICATE KEY UPDATE
+              START_POSITION = CASE WHEN #{START_POSITION} IS NULL THEN START_POSITION ELSE #{START_POSITION} END
+            , START_Y        = CASE WHEN #{START_Y}        IS NULL THEN START_Y        ELSE #{START_Y}        END
+            , START_X        = CASE WHEN #{START_X}        IS NULL THEN START_X        ELSE #{START_X}        END
+
+            , END_POSITION   = CASE WHEN #{END_POSITION}   IS NULL THEN END_POSITION   ELSE #{END_POSITION}   END
+            , END_X          = CASE WHEN #{END_X}          IS NULL THEN END_X          ELSE #{END_X}          END
+            , END_Y          = CASE WHEN #{END_Y}          IS NULL THEN END_Y          ELSE #{END_Y}          END
+
+            , LINE_PATH      = CASE WHEN #{LINE_PATH}      IS NULL THEN LINE_PATH      ELSE #{LINE_PATH}      END
+            , LINE_COLOR     = CASE WHEN #{LINE_COLOR}     IS NULL THEN LINE_COLOR     ELSE #{LINE_COLOR}      END
+           , LAST_UPD_DT     = CURRENT_TIMESTAMP 
+           , LAST_UPD_USR_UID =#{SESSION_USR_NM}
+    </insert>
+    
+    
+    <insert id="saveSubjectRelationUsr"  parameterType="paramMap">
+        INSERT /* mapper.erd.relation.saveSubjectRelationUsr */
+          INTO SUBJECT_RELATION_USR (
+                  PROJECT_ID 
+                , VERSN  
+                , SUBJECT_ID 
+                , RELATION_ID 
+                , USR_ID 
+                , START_POSITION 
+                , START_Y 
+                , START_X 
+                
+                , END_POSITION 
+                , END_X 
+                , END_Y 
+                
+                , LINE_PATH
+                , LINE_COLOR
+                
+                , FRST_INS_DT 
+                , FRST_INS_USR_UID 
+                , LAST_UPD_DT 
+                , LAST_UPD_USR_UID 
+
+           ) VALUES (
+                  #{SESSION_PROJECT_ID} 
+                , #{SESSION_VERSN}
+                , #{SUBJECT_ID} 
+                , #{RELATION_ID} 
+                , IFNULL(#{USR_ID}, #{SESSION_USR_UID})
+                 
+                , #{START_POSITION} 
+                , #{START_Y} 
+                , #{START_X} 
+                  
+                , #{END_POSITION} 
+                , #{END_X}
+                , #{END_Y} 
+                
+                , #{LINE_PATH}
+                , #{LINE_COLOR}
+                
+                , CURRENT_TIMESTAMP     
+                , #{SESSION_USR_NM}
+                , CURRENT_TIMESTAMP   
+                , #{SESSION_USR_NM}
+           )
+        ON DUPLICATE KEY UPDATE
+              START_POSITION = CASE WHEN #{START_POSITION} IS NULL THEN START_POSITION ELSE #{START_POSITION} END
+            , START_Y        = CASE WHEN #{START_Y}        IS NULL THEN START_Y        ELSE #{START_Y}        END
+            , START_X        = CASE WHEN #{START_X}        IS NULL THEN START_X        ELSE #{START_X}        END
+
+            , END_POSITION   = CASE WHEN #{END_POSITION}   IS NULL THEN END_POSITION   ELSE #{END_POSITION}   END
+            , END_X          = CASE WHEN #{END_X}          IS NULL THEN END_X          ELSE #{END_X}          END
+            , END_Y          = CASE WHEN #{END_Y}          IS NULL THEN END_Y          ELSE #{END_Y}          END
+
+            , LINE_PATH      = CASE WHEN #{LINE_PATH}      IS NULL THEN LINE_PATH      ELSE #{LINE_PATH}      END
+            , LINE_COLOR     = CASE WHEN #{LINE_COLOR}     IS NULL THEN LINE_COLOR     ELSE #{LINE_COLOR}     END
+            
+           , LAST_UPD_DT     = CURRENT_TIMESTAMP 
+           , LAST_UPD_USR_UID =#{SESSION_USR_NM}
+    </insert>
+    
+    <delete id="deleteRelation"  parameterType="paramMap">
+        DELETE /* mapper.erd.relation.deleteRelation */
+          FROM RELATION 
+         WHERE 1 = 1
+           AND PROJECT_ID  = #{SESSION_PROJECT_ID} 
+           AND VERSN       = #{SESSION_VERSN}
+           AND RELATION_ID = #{RELATION_ID} 
+    </delete>
+    
+    <delete id="deleteRelationAttr"  parameterType="paramMap">
+        DELETE /* mapper.erd.relation.deleteRelationAttr */
+          FROM RELATION_ATTR 
+         WHERE 1 = 1
+           AND PROJECT_ID  = #{SESSION_PROJECT_ID} 
+           AND VERSN       = #{SESSION_VERSN}
+           AND RELATION_ID = #{RELATION_ID} 
+    </delete>
+    
+    <delete id="deleteSubjectRelation"  parameterType="paramMap">
+        DELETE /* mapper.erd.relation.deleteSubjectRelation */
+          FROM SUBJECT_RELATION 
+         WHERE 1 = 1
+           AND PROJECT_ID  = #{SESSION_PROJECT_ID} 
+           AND VERSN       = #{SESSION_VERSN}
+           AND SUBJECT_ID  = #{SUBJECT_ID} 
+           AND RELATION_ID = #{RELATION_ID} 
+    </delete>
+    
+    <update id="updateRelationPath"  parameterType="paramMap">
+        UPDATE /* mapper.erd.relation.updateRelationPath */
+               SUBJECT_RELATION SUBJ_REL
+           SET 
+               LINE_PATH = #{PATHS} 
+             , LAST_UPD_DT     = CURRENT_TIMESTAMP 
+             , LAST_UPD_USR_UID =#{SESSION_USR_NM}
+         WHERE 1 = 1
+           AND PROJECT_ID  = #{SESSION_PROJECT_ID} 
+           AND VERSN       = #{SESSION_VERSN}
+           AND SUBJECT_ID  = #{SUBJECT_ID} 
+           AND RELATION_ID = #{RELATION_ID} 
+    </update>
+    
+    <update id="updateRelationPathUsr"  parameterType="paramMap">
+        UPDATE /* mapper.erd.relation.updateRelationPathUsr */
+               SUBJECT_RELATION_USR SUBJ_REL
+           SET 
+               LINE_PATH = #{PATHS} 
+             , LAST_UPD_DT     = CURRENT_TIMESTAMP 
+             , LAST_UPD_USR_UID =#{SESSION_USR_NM}
+         WHERE 1 = 1
+           AND PROJECT_ID  = #{SESSION_PROJECT_ID} 
+           AND VERSN       = #{SESSION_VERSN}
+           AND SUBJECT_ID  = #{SUBJECT_ID} 
+           AND RELATION_ID = #{RELATION_ID} 
+           AND USR_ID      = #{SESSION_USR_UID} 
+    </update>
+</mapper>
